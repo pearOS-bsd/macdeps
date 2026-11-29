@@ -6,6 +6,8 @@
 #   SwiftUI     Assets.car, mac-materials.json, *.loctable, *.materialrecipe, Info.plist
 #   CoreUI      DesignLibrary-macOS.bundle (SwiftUI's system colours), default.metallib, DuplicateImageNames.plist, Info.plist
 #   QuartzCore  default.metallib (its filters' and the glass's Metal shaders; WindowServer's glass_gpu.c loads them), Info.plist
+#   SFSymbols   CoreGlyphs.bundle and CoreGlyphsPrivate.bundle (the SF Symbols: NSImage imageWithSystemSymbolName:, CoreUI's vector glyphs; the menu-bar items of ControlCenter are symbols;
+#               the Mac has /System/Library/CoreServices/CoreGlyphs*.bundle as links to them, iso's wsbsd_macdeps makes the same links)
 # (macdeps/loaded-libraries.txt lists them.)  The image of pearOS has only skeletons of these frameworks (iso/tools/macfs.py), never Apple's files.
 # DEST gets the layout of the cache disk (the disk labelled MACCACHE, mounted on /System/Volumes by iso's rc script wsbsd_macdeps, which copies
 #   DEST/System/Library/Frameworks and PrivateFrameworks over the tmpfs copy of /System/Library at boot).
@@ -23,6 +25,7 @@ cd / && {
 	for f in $F/SwiftUI.framework/Versions/A/Resources/Assets.car $F/SwiftUI.framework/Versions/A/Resources/mac-materials.json $F/SwiftUI.framework/Versions/A/Resources/*.loctable $F/SwiftUI.framework/Versions/A/Resources/*.materialrecipe $F/SwiftUI.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
 	for f in $P/CoreUI.framework/Versions/A/Resources/default.metallib $P/CoreUI.framework/Versions/A/Resources/DuplicateImageNames.plist $P/CoreUI.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
 	[ -d $P/CoreUI.framework/Versions/A/Resources/DesignLibrary-macOS.bundle ] && find $P/CoreUI.framework/Versions/A/Resources/DesignLibrary-macOS.bundle -type f
+	for b in CoreGlyphs CoreGlyphsPrivate; do d=$P/SFSymbols.framework/Versions/A/Resources/$b.bundle; [ -d $d ] && find $d -type f ! -path "*/_CodeSignature/*"; done
 	for f in $F/QuartzCore.framework/Versions/A/Resources/default.metallib $F/QuartzCore.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
