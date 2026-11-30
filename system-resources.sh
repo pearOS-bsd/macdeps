@@ -5,6 +5,9 @@
 #                                                                 "Apple Keyboard Layout (CFBundleCopyResourceURLInDirectory) failed", TSMProcessRawKeyCode -192)
 #   System/Library/CoreServices/SystemAppearance.bundle            Aqua / DarkAqua asset catalogs: NSCoreUIImageRep's system appearance renderer (AppKit throws
 #                                                                 when an NSImage named "NSActionTemplate"-like system image is looked up: the Apple menu of a key equivalent)
+#   usr/share/icu, usr/share/langid                                ICU's data (icudt*.dat: break iterators, collation) and CoreNLP's language identifier
+#                                                                 (langid.inv): typing in a text field of a Mac program uses them (Spotlight aborted in
+#                                                                 LanguageIdentifier.c, then crashed in ubrk_first); the image links /usr/share/icu and langid here
 #   System/Library/CoreServices/CoreTypes.bundle                   the type icons (TrashIcon.icns, DownloadsFolder.icns, UnknownFSObjectIcon.icns ...) and the
 #                                                                 type declarations: IconServices' fallback resources (AppKit asserts in NSISIconImageRepGetCGImage without them)
 # The image has only empty skeletons of these bundles.  iso's rc script wsbsd_macdeps links the files from the cache disk into the tmpfs copy of /System/Library.
@@ -14,5 +17,7 @@ DEST="${1:?destination directory}"; IMAGE="$2"
 MAC="ssh -i $HOME/fbsd-vm/id_ed25519 -p 2229 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -q alex@localhost"
 mkdir -p "$DEST/System/Library"
 $MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Keyboard Layouts" CoreServices/SystemAppearance.bundle CoreServices/CoreTypes.bundle' | tar xf - -C "$DEST/System/Library"
+mkdir -p "$DEST/usr/share"
+$MAC 'cd /usr/share && tar cf - icu langid' | tar xf - -C "$DEST/usr/share"
 echo "$(find "$DEST/System/Library" -type f | wc -l | tr -d ' ') files, $(du -sh "$DEST/System/Library" | cut -f1)"
-if [ -n "$IMAGE" ]; then mcopy -s -o -i "$IMAGE" "$DEST/System" ::/ && echo "copied into $IMAGE"; fi
+if [ -n "$IMAGE" ]; then mcopy -s -o -i "$IMAGE" "$DEST/System" ::/ && mmd -i "$IMAGE" ::/usr ::/usr/share 2>/dev/null; mcopy -s -o -i "$IMAGE" "$DEST/usr/share/icu" "$DEST/usr/share/langid" ::/usr/share/ && echo "copied into $IMAGE"; fi
