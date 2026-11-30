@@ -6,6 +6,7 @@
 #   SwiftUI     Assets.car, mac-materials.json, *.loctable, *.materialrecipe, Info.plist
 #   CoreUI      DesignLibrary-macOS.bundle (SwiftUI's system colours), default.metallib, DuplicateImageNames.plist, Info.plist
 #   QuartzCore  default.metallib (its filters' and the glass's Metal shaders; WindowServer's glass_gpu.c loads them), Info.plist
+#   RenderBox, IconRendering, CoreImage   their default.metallib (and CoreImage's ci_stdlib / ci_filters): the Metal code they run through PearMetalDriver
 #   libobjc     /usr/lib/libobjc-trampolines.dylib (dlopened by libobjc, not in the cache; iso's wsbsd_macdeps puts it in /usr/lib)
 #   SFSymbols   CoreGlyphs.bundle and CoreGlyphsPrivate.bundle (the SF Symbols: NSImage imageWithSystemSymbolName:, CoreUI's vector glyphs; the menu-bar items of ControlCenter are symbols;
 #               the Mac has /System/Library/CoreServices/CoreGlyphs*.bundle as links to them, iso's wsbsd_macdeps makes the same links)
@@ -28,6 +29,11 @@ cd / && {
 	[ -d $P/CoreUI.framework/Versions/A/Resources/DesignLibrary-macOS.bundle ] && find $P/CoreUI.framework/Versions/A/Resources/DesignLibrary-macOS.bundle -type f
 	for b in CoreGlyphs CoreGlyphsPrivate; do d=$P/SFSymbols.framework/Versions/A/Resources/$b.bundle; [ -d $d ] && find $d -type f ! -path "*/_CodeSignature/*"; done
 	for f in $F/QuartzCore.framework/Versions/A/Resources/default.metallib $F/QuartzCore.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
+	# the Metal libraries of the frameworks that draw with Metal for others (RenderBox: SwiftUI's renderer and IconServices' icon compositor asserts in RB::load_library
+	# without its default.metallib; IconRendering; CoreImage's filter libraries).  The big binary archives (*_bin.metallib, archive.metallib: GPU-specific precompiled code) are left out
+	for f in $P/RenderBox.framework/Versions/A/Resources/default.metallib $P/IconRendering.framework/Versions/A/Resources/default.metallib $P/IconRendering.framework/Versions/A/Resources/binary.metallib \
+		$F/CoreImage.framework/Versions/A/Resources/default.metallib $F/CoreImage.framework/Versions/A/Resources/ci_stdlib.metallib $F/CoreImage.framework/Versions/A/Resources/ci_stdlib_h.metallib \
+		$F/CoreImage.framework/Versions/A/Resources/ci_filters.metallib; do [ -f "$f" ] && echo "$f"; done
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
