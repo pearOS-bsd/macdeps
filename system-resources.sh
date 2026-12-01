@@ -10,6 +10,8 @@
 #                                                                 LanguageIdentifier.c, then crashed in ubrk_first); the image links /usr/share/icu and langid here
 #   System/Library/CoreServices/CoreTypes.bundle                   the type icons (TrashIcon.icns, DownloadsFolder.icns, UnknownFSObjectIcon.icns ...) and the
 #                                                                 type declarations: IconServices' fallback resources (AppKit asserts in NSISIconImageRepGetCGImage without them)
+#   System/Library/CoreServices/coreservicesd                      the Mac's daemon that gives programs the identifiers of the volumes (CarbonCore's FileIDTree): without it Launch Services
+#                                                                  cannot register or open an application that is not on the system volume (-43)
 # The image has only empty skeletons of these bundles.  iso's rc script wsbsd_macdeps links the files from the cache disk into the tmpfs copy of /System/Library.
 # IMAGE (optional): the FAT32 image of the cache disk (cache.img), copied into with mtools (not while a VM uses it).  The files are Apple's: they stay on your machine and on the cache disk, never in a repository.
 set -e
@@ -17,6 +19,7 @@ DEST="${1:?destination directory}"; IMAGE="$2"
 MAC="ssh -i $HOME/fbsd-vm/id_ed25519 -p 2229 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -q alex@localhost"
 mkdir -p "$DEST/System/Library"
 $MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Keyboard Layouts" CoreServices/SystemAppearance.bundle CoreServices/CoreTypes.bundle' | tar xf - -C "$DEST/System/Library"
+$MAC 'cd /System/Library && tar cf - CoreServices/coreservicesd' | tar xf - -C "$DEST/System/Library"
 mkdir -p "$DEST/usr/share"
 $MAC 'cd /usr/share && tar cf - icu langid' | tar xf - -C "$DEST/usr/share"
 echo "$(find "$DEST/System/Library" -type f | wc -l | tr -d ' ') files, $(du -sh "$DEST/System/Library" | cut -f1)"
