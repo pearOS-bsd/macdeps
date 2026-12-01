@@ -7,7 +7,6 @@
 #   CoreUI      DesignLibrary-macOS.bundle (SwiftUI's system colours), default.metallib, DuplicateImageNames.plist, Info.plist
 #   QuartzCore  default.metallib (its filters' and the glass's Metal shaders; WindowServer's glass_gpu.c loads them), Info.plist
 #   RenderBox, IconRendering, CoreImage   their default.metallib (and CoreImage's ci_stdlib / ci_filters): the Metal code they run through PearMetalDriver
-#   ATS         ATS.framework/Versions/A/Resources/libFontRegistry.dylib (CoreGraphics dlopens it to find fonts by name: without it the text of a PDF with fonts not embedded is not drawn)
 #   libobjc     /usr/lib/libobjc-trampolines.dylib (dlopened by libobjc, not in the cache; iso's wsbsd_macdeps puts it in /usr/lib)
 #   SFSymbols   CoreGlyphs.bundle and CoreGlyphsPrivate.bundle (the SF Symbols: NSImage imageWithSystemSymbolName:, CoreUI's vector glyphs; the menu-bar items of ControlCenter are symbols;
 #               the Mac has /System/Library/CoreServices/CoreGlyphs*.bundle as links to them, iso's wsbsd_macdeps makes the same links)
@@ -35,7 +34,6 @@ cd / && {
 	for f in $P/RenderBox.framework/Versions/A/Resources/default.metallib $P/IconRendering.framework/Versions/A/Resources/default.metallib $P/IconRendering.framework/Versions/A/Resources/binary.metallib \
 		$F/CoreImage.framework/Versions/A/Resources/default.metallib $F/CoreImage.framework/Versions/A/Resources/ci_stdlib.metallib $F/CoreImage.framework/Versions/A/Resources/ci_stdlib_h.metallib \
 		$F/CoreImage.framework/Versions/A/Resources/ci_filters.metallib; do [ -f "$f" ] && echo "$f"; done
-	f=$F/ApplicationServices.framework/Versions/A/Frameworks/ATS.framework/Versions/A/Resources/libFontRegistry.dylib; [ -f $f ] && echo $f
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
