@@ -12,6 +12,8 @@
 #                                                                 type declarations: IconServices' fallback resources (AppKit asserts in NSISIconImageRepGetCGImage without them)
 #   System/Library/CoreServices/coreservicesd                      the Mac's daemon that gives programs the identifiers of the volumes (CarbonCore's FileIDTree): without it Launch Services
 #                                                                  cannot register or open an application that is not on the system volume (-43)
+#   pboard                                                         the Mac's pasteboard server (/usr/libexec/pboard, the x86_64 slice, 29 KB; it runs CoreFoundation's pasteboard store from the shared cache):
+#                                                                  without it NSPasteboard has no server (lsd-stub answers one message) and NSDraggingSession, copy and paste do not work
 # The image has only empty skeletons of these bundles.  iso's rc script wsbsd_macdeps links the files from the cache disk into the tmpfs copy of /System/Library.
 # IMAGE (optional): the FAT32 image of the cache disk (cache.img), copied into with mtools (not while a VM uses it).  The files are Apple's: they stay on your machine and on the cache disk, never in a repository.
 set -e
@@ -20,7 +22,8 @@ MAC="ssh -i $HOME/fbsd-vm/id_ed25519 -p 2229 -o IdentitiesOnly=yes -o BatchMode=
 mkdir -p "$DEST/System/Library"
 $MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Keyboard Layouts" CoreServices/SystemAppearance.bundle CoreServices/CoreTypes.bundle' | tar xf - -C "$DEST/System/Library"
 $MAC 'cd /System/Library && tar chf - CoreServices/coreservicesd'	# (a link on the Mac: -h takes the file) | tar xf - -C "$DEST/System/Library"
+$MAC 'lipo -thin x86_64 /usr/libexec/pboard -output /tmp/pboard.x86_64 && cat /tmp/pboard.x86_64 && rm -f /tmp/pboard.x86_64' > "$DEST/pboard" && chmod 755 "$DEST/pboard"
 mkdir -p "$DEST/usr/share"
 $MAC 'cd /usr/share && tar cf - icu langid' | tar xf - -C "$DEST/usr/share"
 echo "$(find "$DEST/System/Library" -type f | wc -l | tr -d ' ') files, $(du -sh "$DEST/System/Library" | cut -f1)"
-if [ -n "$IMAGE" ]; then mcopy -s -o -i "$IMAGE" "$DEST/System" ::/ && mmd -i "$IMAGE" ::/usr ::/usr/share 2>/dev/null; mcopy -s -o -i "$IMAGE" "$DEST/usr/share/icu" "$DEST/usr/share/langid" ::/usr/share/ && echo "copied into $IMAGE"; fi
+if [ -n "$IMAGE" ]; then mcopy -s -o -i "$IMAGE" "$DEST/System" ::/ && mmd -i "$IMAGE" ::/usr ::/usr/share 2>/dev/null; mcopy -o -i "$IMAGE" "$DEST/pboard" ::/pboard; mcopy -s -o -i "$IMAGE" "$DEST/usr/share/icu" "$DEST/usr/share/langid" ::/usr/share/ && echo "copied into $IMAGE"; fi
