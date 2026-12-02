@@ -7,6 +7,8 @@
 #   CoreUI      DesignLibrary-macOS.bundle (SwiftUI's system colours), default.metallib, DuplicateImageNames.plist, Info.plist
 #   QuartzCore  default.metallib (its filters' and the glass's Metal shaders; WindowServer's glass_gpu.c loads them), Info.plist
 #   RenderBox, IconRendering, CoreImage   their default.metallib (and CoreImage's ci_stdlib / ci_filters): the Metal code they run through PearMetalDriver
+#   HIToolbox   Resources/Extras2.rsrc (the theme resource file, a resource fork format: HIToolbox's TTheme::Open aborts without it, and the drag image of CoreDrag, every
+#               NSDraggingSession, opens it: -[NSView beginDraggingSessionWithItems:...] killed the Finder with SIGILL in abort()), HIToolbox.rsrc, the loctables, English.lproj, the TIS plists
 #   libobjc     /usr/lib/libobjc-trampolines.dylib (dlopened by libobjc, not in the cache; iso's wsbsd_macdeps puts it in /usr/lib)
 #   SFSymbols   CoreGlyphs.bundle and CoreGlyphsPrivate.bundle (the SF Symbols: NSImage imageWithSystemSymbolName:, CoreUI's vector glyphs; the menu-bar items of ControlCenter are symbols;
 #               the Mac has /System/Library/CoreServices/CoreGlyphs*.bundle as links to them, iso's wsbsd_macdeps makes the same links)
@@ -34,10 +36,16 @@ cd / && {
 	for f in $P/RenderBox.framework/Versions/A/Resources/default.metallib $P/IconRendering.framework/Versions/A/Resources/default.metallib $P/IconRendering.framework/Versions/A/Resources/binary.metallib \
 		$F/CoreImage.framework/Versions/A/Resources/default.metallib $F/CoreImage.framework/Versions/A/Resources/ci_stdlib.metallib $F/CoreImage.framework/Versions/A/Resources/ci_stdlib_h.metallib \
 		$F/CoreImage.framework/Versions/A/Resources/ci_filters.metallib; do [ -f "$f" ] && echo "$f"; done
+	H=$F/Carbon.framework/Versions/A/Frameworks/HIToolbox.framework/Versions/A/Resources
+	for f in $H/Extras2.rsrc $H/HIToolbox.rsrc $H/Info.plist $H/version.plist $H/*.loctable $H/*.png $H/TIS*.plist; do [ -f "$f" ] && echo "$f"; done
+	[ -d $H/English.lproj ] && find $H/English.lproj -type f
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
 MACSIDE
+# the path HIToolbox opens is HIToolbox.framework/Resources/Extras2.rsrc: the cache disk (FAT32) has no links, so Resources/ is a copy of Versions/A/Resources/
+HB="$DEST/System/Library/Frameworks/Carbon.framework/Versions/A/Frameworks/HIToolbox.framework"
+if [ -d "$HB/Versions/A/Resources" ]; then mkdir -p "$HB/Resources" && cp -R "$HB/Versions/A/Resources/." "$HB/Resources/"; fi
 echo "$(find "$DEST/System/Library" -type f | wc -l | tr -d ' ') files, $(du -sh "$DEST/System/Library" | cut -f1)"
 if [ -n "$IMAGE" ]; then
 	mcopy -s -o -i "$IMAGE" "$DEST/System" ::/
