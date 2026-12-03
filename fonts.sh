@@ -8,11 +8,15 @@
 #   SFNSMonoItalic, SFNSRounded, SFCompact*   the other SF variants that AppKit asks for by name
 #   Symbol, ZapfDingbats, Menlo, Monaco, LucidaGrande, Geneva   old fonts that programs name explicitly
 # IMAGE (optional): the FAT32 image of the cache disk (cache.img), copied into with mtools (not while a VM uses it).  The files are Apple's: they stay on your machine and on the cache disk, never in a repository.
-# Needs ssh to the Mac (port 2229, key ~/fbsd-vm/id_ed25519, user alex).
+# Needs ssh to the Mac (port 2229, key ~/fbsd-vm/id_ed25519, user alex), OR, when the Mac VM cannot run (RAM), FONTS_FROM=<a mounted System volume's System/Library/Fonts>: with the VM stopped,
+#   sudo qemu-nbd -r -c /dev/nbd3 ~/.local/share/reims-ctl/vms/mac/disk.qcow2; sudo chmod a+r /dev/nbd3p2; apfs-fuse -v 3 /dev/nbd3p2 /mnt/mac   (volume 3 = System; the files are in /mnt/mac/root/System/Library/Fonts)
+#   FONTS_FROM=/mnt/mac/root/System/Library/Fonts sh fonts.sh DEST cache.img ; then fusermount -u /mnt/mac; sudo qemu-nbd -d /dev/nbd3
 set -e
 DEST="${1:?destination directory}"; IMAGE="$2"
 MAC="ssh -i $HOME/fbsd-vm/id_ed25519 -p 2229 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -q alex@localhost"
 mkdir -p "$DEST/Fonts"
-$MAC 'cd /System/Library/Fonts && tar cf - Keyboard.ttf "Apple Symbols.ttf" SFNS.ttf SFNSItalic.ttf SFNSMono.ttf SFNSMonoItalic.ttf SFNSRounded.ttf SFCompact.ttf SFCompactItalic.ttf SFCompactRounded.ttf Symbol.ttf ZapfDingbats.ttf Menlo.ttc Monaco.ttf LucidaGrande.ttc Geneva.ttf Helvetica.ttc LastResort.otf' | tar xf - -C "$DEST/Fonts"
+LIST='Keyboard.ttf "Apple Symbols.ttf" SFNS.ttf SFNSItalic.ttf SFNSMono.ttf SFNSMonoItalic.ttf SFNSRounded.ttf SFCompact.ttf SFCompactItalic.ttf SFCompactRounded.ttf Symbol.ttf ZapfDingbats.ttf Menlo.ttc Monaco.ttf LucidaGrande.ttc Geneva.ttf Helvetica.ttc LastResort.otf'
+if [ -n "$FONTS_FROM" ]; then (cd "$FONTS_FROM" && eval "tar cf - $LIST") | tar xf - -C "$DEST/Fonts"; else
+$MAC 'cd /System/Library/Fonts && tar cf - Keyboard.ttf "Apple Symbols.ttf" SFNS.ttf SFNSItalic.ttf SFNSMono.ttf SFNSMonoItalic.ttf SFNSRounded.ttf SFCompact.ttf SFCompactItalic.ttf SFCompactRounded.ttf Symbol.ttf ZapfDingbats.ttf Menlo.ttc Monaco.ttf LucidaGrande.ttc Geneva.ttf Helvetica.ttc LastResort.otf' | tar xf - -C "$DEST/Fonts"; fi
 echo "$(ls "$DEST/Fonts" | wc -l | tr -d ' ') fonts, $(du -sh "$DEST/Fonts" | cut -f1)"
 if [ -n "$IMAGE" ]; then mcopy -o -i "$IMAGE" "$DEST"/Fonts/* ::/Fonts/ && echo "copied into $IMAGE"; fi
