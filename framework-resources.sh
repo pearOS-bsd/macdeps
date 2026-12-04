@@ -9,6 +9,7 @@
 #   RenderBox, IconRendering, CoreImage   their default.metallib (and CoreImage's ci_stdlib / ci_filters): the Metal code they run through PearMetalDriver
 #   HIToolbox   Resources/Extras2.rsrc (the theme resource file, a resource fork format: HIToolbox's TTheme::Open aborts without it, and the drag image of CoreDrag, every
 #               NSDraggingSession, opens it: -[NSView beginDraggingSessionWithItems:...] killed the Finder with SIGILL in abort()), HIToolbox.rsrc, the loctables, English.lproj, the TIS plists
+#   QuickLookUI XPCServices/QuickLookUIService.xpc and PlugIns/*.qldisplay: the panel's remote UI (executables that are not in the dyld cache; 1.8 MB)
 #   libobjc     /usr/lib/libobjc-trampolines.dylib (dlopened by libobjc, not in the cache; iso's wsbsd_macdeps puts it in /usr/lib)
 #   SFSymbols   CoreGlyphs.bundle and CoreGlyphsPrivate.bundle (the SF Symbols: NSImage imageWithSystemSymbolName:, CoreUI's vector glyphs; the menu-bar items of ControlCenter are symbols;
 #               the Mac has /System/Library/CoreServices/CoreGlyphs*.bundle as links to them, iso's wsbsd_macdeps makes the same links)
@@ -39,6 +40,8 @@ cd / && {
 	H=$F/Carbon.framework/Versions/A/Frameworks/HIToolbox.framework/Versions/A/Resources
 	for f in $H/Extras2.rsrc $H/HIToolbox.rsrc $H/Info.plist $H/version.plist $H/*.loctable $H/*.png $H/TIS*.plist; do [ -f "$f" ] && echo "$f"; done
 	[ -d $H/English.lproj ] && find $H/English.lproj -type f
+	# Quick Look (docs/development/QUICKLOOK.md): QLPreviewPanel's UI is the XPC service QuickLookUIService.xpc and the preview plug-ins (*.qldisplay, the generation extension), all real executables on disk
+	Q=$F/QuickLookUI.framework/Versions/A; [ -d $Q/XPCServices ] && find $Q/XPCServices $Q/PlugIns -type f ! -path "*/_CodeSignature/*" ! -name "*.strings" ! -name "*.nib"
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
@@ -46,6 +49,12 @@ MACSIDE
 # the path HIToolbox opens is HIToolbox.framework/Resources/Extras2.rsrc: the cache disk (FAT32) has no links, so Resources/ is a copy of Versions/A/Resources/
 HB="$DEST/System/Library/Frameworks/Carbon.framework/Versions/A/Frameworks/HIToolbox.framework"
 if [ -d "$HB/Versions/A/Resources" ]; then mkdir -p "$HB/Resources" && cp -R "$HB/Versions/A/Resources/." "$HB/Resources/"; fi
+# QuickLookUI: the cache disk has no links, so the framework's directories are real copies at the three places the code looks: Versions/A (the Mac's own), the top level (what NSBundle finds) and
+# Quartz.framework/.../QuickLookUI.framework (QuickLookUI loads its display bundles, *.qldisplay, from this hard-coded path: /System/Library/Frameworks/Quartz.framework/Frameworks/QuickLookUI.framework/PlugIns)
+QL="$DEST/System/Library/Frameworks/QuickLookUI.framework"; QQ="$DEST/System/Library/Frameworks/Quartz.framework/Versions/A/Frameworks/QuickLookUI.framework"
+if [ -d "$QL/Versions/A/PlugIns" ]; then
+	for d in PlugIns XPCServices; do mkdir -p "$QL/$d" "$QQ/Versions/A" && cp -R "$QL/Versions/A/$d/." "$QL/$d/" && cp -R "$QL/Versions/A/$d" "$QQ/Versions/A/" && mkdir -p "$QQ/$d" && cp -R "$QL/Versions/A/$d/." "$QQ/$d/"; done
+fi
 echo "$(find "$DEST/System/Library" -type f | wc -l | tr -d ' ') files, $(du -sh "$DEST/System/Library" | cut -f1)"
 if [ -n "$IMAGE" ]; then
 	mcopy -s -o -i "$IMAGE" "$DEST/System" ::/
