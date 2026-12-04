@@ -42,6 +42,8 @@ cd / && {
 	[ -d $H/English.lproj ] && find $H/English.lproj -type f
 	# Quick Look (docs/development/QUICKLOOK.md): QLPreviewPanel's UI is the XPC service QuickLookUIService.xpc and the preview plug-ins (*.qldisplay, the generation extension), all real executables on disk
 	Q=$F/QuickLookUI.framework/Versions/A; [ -d $Q/XPCServices ] && find $Q/XPCServices $Q/PlugIns -type f ! -path "*/_CodeSignature/*" ! -name "*.strings" ! -name "*.nib"
+	# the framework's own resources: Assets.car holds the images of the panel's buttons (the close and full screen buttons are drawn from it: without it the toolbar shows the words "Button Button"), the loctables the panel's texts
+	for f in $Q/Resources/Assets.car $Q/Resources/*.loctable $Q/Resources/*.css $Q/Resources/QuickLookUI.plist $Q/Resources/version.plist; do [ -f "$f" ] && echo "$f"; done
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
@@ -54,6 +56,7 @@ if [ -d "$HB/Versions/A/Resources" ]; then mkdir -p "$HB/Resources" && cp -R "$H
 QL="$DEST/System/Library/Frameworks/QuickLookUI.framework"; QQ="$DEST/System/Library/Frameworks/Quartz.framework/Versions/A/Frameworks/QuickLookUI.framework"
 if [ -d "$QL/Versions/A/PlugIns" ]; then
 	for d in PlugIns XPCServices; do mkdir -p "$QL/$d" "$QQ/Versions/A" && cp -R "$QL/Versions/A/$d/." "$QL/$d/" && cp -R "$QL/Versions/A/$d" "$QQ/Versions/A/" && mkdir -p "$QQ/$d" && cp -R "$QL/Versions/A/$d/." "$QQ/$d/"; done
+	for d in "$QL" "$QQ"; do mkdir -p "$d/Resources" && for f in "$QL"/Versions/A/Resources/*; do [ -f "$f" ] && cp "$f" "$d/Resources/"; done; done
 fi
 echo "$(find "$DEST/System/Library" -type f | wc -l | tr -d ' ') files, $(du -sh "$DEST/System/Library" | cut -f1)"
 if [ -n "$IMAGE" ]; then
