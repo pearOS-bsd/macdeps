@@ -1,7 +1,7 @@
 #!/bin/sh
 # app-resources.sh DEST [IMAGE]
 # Brings, from your own Mac, what the Dock, Launch Services and IconServices read in the applications of the system: each bundle's Contents/Info.plist,
-# its icon files (Contents/Resources/*.icns) and its asset catalog (Contents/Resources/Assets.car, where IconServices finds the icon named by
+# its icon files (Contents/Resources/*.icns), its InfoPlist localization tables (document type names, see below) and its asset catalog (Contents/Resources/Assets.car, where IconServices finds the icon named by
 # CFBundleIconName).  The image of pearOS has only skeletons of these bundles (iso/tools/macfs.py: names and a minimal Info.plist), never Apple's files.
 # DEST gets the layout of the cache disk (the disk labelled MACCACHE is mounted on /System/Volumes, see iso's rc script wsbsd_macdeps):
 #   DEST/System/Applications/...                       /System/Applications and Utilities (laid over the skeletons at boot)
@@ -19,6 +19,8 @@ cd / && for a in System/Applications/*.app System/Applications/Utilities/*.app S
 	[ -f "$a/Contents/Info.plist" ] || continue
 	echo "$a/Contents/Info.plist"
 	for f in "$a"/Contents/Resources/*.icns "$a/Contents/Resources/Assets.car"; do [ -f "$f" ] && echo "$f"; done
+	# the localized names of the document types (CFBundleTypeName "NSStringPboardType" -> "Plain Text Document"): Launch Services' kind string of a file is the localized name of the CLAIM of the application that opens it (getKindStringFromState, LaunchServices 26.7.2: the claim's LocalizedString first, the type's description second), so the Finder's Kind column needs these tables of the English (and base) localizations
+	for f in "$a"/Contents/Resources/InfoPlist.loctable "$a"/Contents/Resources/en.lproj/InfoPlist.strings "$a"/Contents/Resources/English.lproj/InfoPlist.strings "$a"/Contents/Resources/Base.lproj/InfoPlist.strings; do [ -f "$f" ] && echo "$f"; done
 done > /tmp/app-resources.list
 tar cf - -T /tmp/app-resources.list
 MACSIDE
