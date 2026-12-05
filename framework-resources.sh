@@ -11,7 +11,7 @@
 #               NSDraggingSession, opens it: -[NSView beginDraggingSessionWithItems:...] killed the Finder with SIGILL in abort()), HIToolbox.rsrc, the loctables, English.lproj, the TIS plists
 #   QuickLookUI XPCServices/QuickLookUIService.xpc and PlugIns/*.qldisplay: the panel's remote UI (executables that are not in the dyld cache; 1.8 MB)
 #   ViewBridge  XPCServices/ViewBridgeAuxiliary.xpc (the broker through which a view service and its host find each other: QuickLookUIService, the open and save panel service, text-input services)
-#   QuickLook   quicklookd.app (the daemon behind QuickLook.framework), QuickLookThumbnailing's Support/com.apple.quicklook.ThumbnailsAgent, QuickLookUI's Resources/QuickLookUIHelper.app: the programs of
+#   QuickLook   quicklookd.app (the daemon behind QuickLook.framework; also copied to QuickLook.framework/Resources), QuickLookThumbnailing's Support/com.apple.quicklook.ThumbnailsAgent, QuickLookUI's Resources/QuickLookUIHelper.app: the programs of
 #               the launchd jobs of d/darwin/quicklook (executables that are not in the dyld cache; 1 MB)
 #   libobjc     /usr/lib/libobjc-trampolines.dylib (dlopened by libobjc, not in the cache; iso's wsbsd_macdeps puts it in /usr/lib)
 #   SFSymbols   CoreGlyphs.bundle and CoreGlyphsPrivate.bundle (the SF Symbols: NSImage imageWithSystemSymbolName:, CoreUI's vector glyphs; the menu-bar items of ControlCenter are symbols;
@@ -52,7 +52,8 @@ cd / && {
 	for a in $F/QuickLook.framework/Versions/A/Resources/quicklookd.app $Q/Resources/QuickLookUIHelper.app; do
 		[ -d $a ] && find $a -type f ! -path "*/_CodeSignature/*" ! -name "*.strings" ! -name "*.loctable" ! -name "*.nib" ! -name "*.icns"
 	done
-	[ -f $F/QuickLookThumbnailing.framework/Versions/A/Support/com.apple.quicklook.ThumbnailsAgent ] && echo $F/QuickLookThumbnailing.framework/Versions/A/Support/com.apple.quicklook.ThumbnailsAgent
+	# the ThumbnailsAgent: macOS 26 has it as a real directory QuickLookThumbnailing.framework/Support (older systems: a link to Versions/A/Support)
+	for t in $F/QuickLookThumbnailing.framework/Support $F/QuickLookThumbnailing.framework/Versions/A/Support; do [ -f $t/com.apple.quicklook.ThumbnailsAgent ] && { echo $t/com.apple.quicklook.ThumbnailsAgent; break; }; done
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
@@ -72,6 +73,17 @@ fi
 # QuickLookThumbnailing: the job's program is at Support/ (the Mac has it as a link to Versions/A/Support; the cache disk has no links)
 QT="$DEST/System/Library/Frameworks/QuickLookThumbnailing.framework"
 if [ -d "$QT/Versions/A/Support" ]; then mkdir -p "$QT/Support" && cp -R "$QT/Versions/A/Support/." "$QT/Support/"; fi
+# quicklookd.app: the job com.apple.quicklook runs it from QuickLook.framework/Resources (a link to Versions/A/Resources on the Mac), so the cache disk needs a real copy there too
+QD="$DEST/System/Library/Frameworks/QuickLook.framework"
+if [ -d "$QD/Versions/A/Resources/quicklookd.app" ]; then mkdir -p "$QD/Resources" && cp -R "$QD/Versions/A/Resources/quicklookd.app" "$QD/Resources/"; fi
+# every program that a Quick Look / ViewBridge job names must be on the disk: a job whose program is missing is not loaded by the launchd of d (and Space then finds no panel service)
+for p in System/Library/PrivateFrameworks/ViewBridge.framework/Versions/A/XPCServices/ViewBridgeAuxiliary.xpc/Contents/MacOS/ViewBridgeAuxiliary \
+	System/Library/Frameworks/QuickLookUI.framework/Versions/A/XPCServices/QuickLookUIService.xpc/Contents/MacOS/QuickLookUIService \
+	System/Library/Frameworks/QuickLookThumbnailing.framework/Support/com.apple.quicklook.ThumbnailsAgent \
+	System/Library/Frameworks/QuickLook.framework/Resources/quicklookd.app/Contents/MacOS/quicklookd \
+	System/Library/Frameworks/Quartz.framework/Versions/A/Frameworks/QuickLookUI.framework/Resources/QuickLookUIHelper.app/Contents/MacOS/QuickLookUIHelper; do
+	[ -x "$DEST/$p" ] || echo "WARNING: $p is missing (a Quick Look job of d will not load)" >&2
+done
 echo "$(find "$DEST/System/Library" -type f | wc -l | tr -d ' ') files, $(du -sh "$DEST/System/Library" | cut -f1)"
 if [ -n "$IMAGE" ]; then
 	mcopy -s -o -i "$IMAGE" "$DEST/System" ::/
