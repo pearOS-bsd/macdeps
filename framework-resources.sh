@@ -10,6 +10,9 @@
 #   HIToolbox   Resources/Extras2.rsrc (the theme resource file, a resource fork format: HIToolbox's TTheme::Open aborts without it, and the drag image of CoreDrag, every
 #               NSDraggingSession, opens it: -[NSView beginDraggingSessionWithItems:...] killed the Finder with SIGILL in abort()), HIToolbox.rsrc, the loctables, English.lproj, the TIS plists
 #   QuickLookUI XPCServices/QuickLookUIService.xpc and PlugIns/*.qldisplay: the panel's remote UI (executables that are not in the dyld cache; 1.8 MB)
+#   ViewBridge  XPCServices/ViewBridgeAuxiliary.xpc (the broker through which a view service and its host find each other: QuickLookUIService, the open and save panel service, text-input services)
+#   QuickLook   quicklookd.app (the daemon behind QuickLook.framework), QuickLookThumbnailing's Support/com.apple.quicklook.ThumbnailsAgent, QuickLookUI's Resources/QuickLookUIHelper.app: the programs of
+#               the launchd jobs of d/darwin/quicklook (executables that are not in the dyld cache; 1 MB)
 #   libobjc     /usr/lib/libobjc-trampolines.dylib (dlopened by libobjc, not in the cache; iso's wsbsd_macdeps puts it in /usr/lib)
 #   SFSymbols   CoreGlyphs.bundle and CoreGlyphsPrivate.bundle (the SF Symbols: NSImage imageWithSystemSymbolName:, CoreUI's vector glyphs; the menu-bar items of ControlCenter are symbols;
 #               the Mac has /System/Library/CoreServices/CoreGlyphs*.bundle as links to them, iso's wsbsd_macdeps makes the same links)
@@ -44,6 +47,12 @@ cd / && {
 	Q=$F/QuickLookUI.framework/Versions/A; [ -d $Q/XPCServices ] && find $Q/XPCServices $Q/PlugIns -type f ! -path "*/_CodeSignature/*" ! -name "*.strings" ! -name "*.nib"
 	# the framework's own resources: Assets.car holds the images of the panel's buttons (the close and full screen buttons are drawn from it: without it the toolbar shows the words "Button Button"), the loctables the panel's texts
 	for f in $Q/Resources/Assets.car $Q/Resources/*.loctable $Q/Resources/*.css $Q/Resources/QuickLookUI.plist $Q/Resources/version.plist; do [ -f "$f" ] && echo "$f"; done
+	# the view-service broker and the programs of the Quick Look jobs (their plists are in github.com/pearOS-bsd/d, darwin/viewbridge and darwin/quicklook): executables and Info.plists only
+	V=$P/ViewBridge.framework/Versions/A; [ -d $V/XPCServices ] && find $V/XPCServices -type f ! -path "*/_CodeSignature/*" ! -name "*.strings" ! -name "*.loctable"
+	for a in $F/QuickLook.framework/Versions/A/Resources/quicklookd.app $Q/Resources/QuickLookUIHelper.app; do
+		[ -d $a ] && find $a -type f ! -path "*/_CodeSignature/*" ! -name "*.strings" ! -name "*.loctable" ! -name "*.nib" ! -name "*.icns"
+	done
+	[ -f $F/QuickLookThumbnailing.framework/Versions/A/Support/com.apple.quicklook.ThumbnailsAgent ] && echo $F/QuickLookThumbnailing.framework/Versions/A/Support/com.apple.quicklook.ThumbnailsAgent
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
@@ -57,7 +66,12 @@ QL="$DEST/System/Library/Frameworks/QuickLookUI.framework"; QQ="$DEST/System/Lib
 if [ -d "$QL/Versions/A/PlugIns" ]; then
 	for d in PlugIns XPCServices; do mkdir -p "$QL/$d" "$QQ/Versions/A" && cp -R "$QL/Versions/A/$d/." "$QL/$d/" && cp -R "$QL/Versions/A/$d" "$QQ/Versions/A/" && mkdir -p "$QQ/$d" && cp -R "$QL/Versions/A/$d/." "$QQ/$d/"; done
 	for d in "$QL" "$QQ"; do mkdir -p "$d/Resources" && for f in "$QL"/Versions/A/Resources/*; do [ -f "$f" ] && cp "$f" "$d/Resources/"; done; done
+	# the helper app of the launchd job com.apple.quicklook.ui.helper: its path has the Quartz.framework/Frameworks link in it (the image makes that link to Versions/A/Frameworks at boot)
+	[ -d "$QL/Versions/A/Resources/QuickLookUIHelper.app" ] && for d in "$QL" "$QQ"; do cp -R "$QL/Versions/A/Resources/QuickLookUIHelper.app" "$d/Resources/"; done
 fi
+# QuickLookThumbnailing: the job's program is at Support/ (the Mac has it as a link to Versions/A/Support; the cache disk has no links)
+QT="$DEST/System/Library/Frameworks/QuickLookThumbnailing.framework"
+if [ -d "$QT/Versions/A/Support" ]; then mkdir -p "$QT/Support" && cp -R "$QT/Versions/A/Support/." "$QT/Support/"; fi
 echo "$(find "$DEST/System/Library" -type f | wc -l | tr -d ' ') files, $(du -sh "$DEST/System/Library" | cut -f1)"
 if [ -n "$IMAGE" ]; then
 	mcopy -s -o -i "$IMAGE" "$DEST/System" ::/
