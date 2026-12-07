@@ -4,6 +4,8 @@
 #   AppKit      Resources/*.car + Info.plist   NSImage imageNamed: of AppKit's own images (NSScrollPocketAdditionalDimming: every titled window
 #                                              of macOS 26 builds its scroll pocket from it and Swift traps on nil: SIGILL in -[NSWindow init...])
 #   SwiftUI     Assets.car, mac-materials.json, *.loctable, *.materialrecipe, Info.plist
+#   DesignLibrary  Assets.car (the images of AppKit's Aquaduck controls, which are SwiftUI views of DesignLibrary: chevron.pulldown and chevron.popup of every pop-up button (without
+#               them the pop-up has no chevron and is 14 pt too narrow: the toolbar's view switcher and Group By), WindowControls/* (the glyphs of the traffic lights)); Info.plist
 #   CoreUI      DesignLibrary-macOS.bundle (SwiftUI's system colours), default.metallib, DuplicateImageNames.plist, Info.plist
 #   QuartzCore  default.metallib (its filters' and the glass's Metal shaders; WindowServer's glass_gpu.c loads them), Info.plist
 #   RenderBox, IconRendering, CoreImage   their default.metallib (and CoreImage's ci_stdlib / ci_filters): the Metal code they run through PearMetalDriver
@@ -31,6 +33,7 @@ cd / && {
 	F=System/Library/Frameworks; P=System/Library/PrivateFrameworks
 	for f in $F/AppKit.framework/Versions/C/Resources/*.car $F/AppKit.framework/Versions/C/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
 	for f in $F/SwiftUI.framework/Versions/A/Resources/Assets.car $F/SwiftUI.framework/Versions/A/Resources/mac-materials.json $F/SwiftUI.framework/Versions/A/Resources/*.loctable $F/SwiftUI.framework/Versions/A/Resources/*.materialrecipe $F/SwiftUI.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
+	for f in $P/DesignLibrary.framework/Versions/A/Resources/Assets.car $P/DesignLibrary.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
 	for f in $P/CoreUI.framework/Versions/A/Resources/default.metallib $P/CoreUI.framework/Versions/A/Resources/DuplicateImageNames.plist $P/CoreUI.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
 	[ -d $P/CoreUI.framework/Versions/A/Resources/DesignLibrary-macOS.bundle ] && find $P/CoreUI.framework/Versions/A/Resources/DesignLibrary-macOS.bundle -type f
 	for b in CoreGlyphs CoreGlyphsPrivate; do d=$P/SFSymbols.framework/Versions/A/Resources/$b.bundle; [ -d $d ] && find $d -type f ! -path "*/_CodeSignature/*"; done
@@ -61,6 +64,9 @@ MACSIDE
 # the path HIToolbox opens is HIToolbox.framework/Resources/Extras2.rsrc: the cache disk (FAT32) has no links, so Resources/ is a copy of Versions/A/Resources/
 HB="$DEST/System/Library/Frameworks/Carbon.framework/Versions/A/Frameworks/HIToolbox.framework"
 if [ -d "$HB/Versions/A/Resources" ]; then mkdir -p "$HB/Resources" && cp -R "$HB/Versions/A/Resources/." "$HB/Resources/"; fi
+# DesignLibrary: the same (the framework's bundle is found at DesignLibrary.framework/Resources, the cache disk has no links)
+DL="$DEST/System/Library/PrivateFrameworks/DesignLibrary.framework"
+if [ -d "$DL/Versions/A/Resources" ]; then mkdir -p "$DL/Resources" && cp -R "$DL/Versions/A/Resources/." "$DL/Resources/"; fi
 # QuickLookUI: the cache disk has no links, so the framework's directories are real copies at the three places the code looks: Versions/A (the Mac's own), the top level (what NSBundle finds) and
 # Quartz.framework/.../QuickLookUI.framework (QuickLookUI loads its display bundles, *.qldisplay, from this hard-coded path: /System/Library/Frameworks/Quartz.framework/Frameworks/QuickLookUI.framework/PlugIns)
 QL="$DEST/System/Library/Frameworks/QuickLookUI.framework"; QQ="$DEST/System/Library/Frameworks/Quartz.framework/Versions/A/Frameworks/QuickLookUI.framework"
