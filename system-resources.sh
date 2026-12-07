@@ -12,6 +12,10 @@
 #                                                                 type declarations: IconServices' fallback resources (AppKit asserts in NSISIconImageRepGetCGImage without them)
 #   System/Library/CoreServices/coreservicesd                      the Mac's daemon that gives programs the identifiers of the volumes (CarbonCore's FileIDTree): without it Launch Services
 #                                                                  cannot register or open an application that is not on the system volume (-43)
+#   System/Library/CoreServices/com.apple.NSServicesRestrictions.plist   the list of the services that stay unrestricted (3 KB): pbs (d/darwin/pbs) marks the com.apple.* services that
+#                                                                 it does not list NSRestricted, and AppKit's Services menu leaves those out
+#   System/Library/Services/*/Contents/Info.plist, ServicesMenu.strings   the NSServices of the system's service bundles and workflows (Set Desktop Picture, Spotlight, Summary ...): the image has
+#                                                                 empty folders for them and pbs (d/darwin/pbs) reads the bundles
 #   pboard                                                         the Mac's pasteboard server (/usr/libexec/pboard, the x86_64 slice, 29 KB; it runs CoreFoundation's pasteboard store from the shared cache):
 #                                                                  without it NSPasteboard has no server (lsd-stub answers one message) and NSDraggingSession, copy and paste do not work
 # The image has only empty skeletons of these bundles.  iso's rc script wsbsd_macdeps links the files from the cache disk into the tmpfs copy of /System/Library.
@@ -20,7 +24,8 @@ set -e
 DEST="${1:?destination directory}"; IMAGE="$2"
 MAC="ssh -i $HOME/fbsd-vm/id_ed25519 -p 2229 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -q alex@localhost"
 mkdir -p "$DEST/System/Library"
-$MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Keyboard Layouts" CoreServices/SystemAppearance.bundle CoreServices/CoreTypes.bundle' | tar xf - -C "$DEST/System/Library"
+$MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Keyboard Layouts" CoreServices/SystemAppearance.bundle CoreServices/CoreTypes.bundle CoreServices/com.apple.NSServicesRestrictions.plist' | tar xf - -C "$DEST/System/Library"
+$MAC 'cd /System/Library && find Services \( -name Info.plist -o -name ServicesMenu.strings \) -type f -print0 | xargs -0 tar cf -' | tar xf - -C "$DEST/System/Library" 2>/dev/null
 $MAC 'cd /System/Library && tar chf - CoreServices/coreservicesd'	# (a link on the Mac: -h takes the file) | tar xf - -C "$DEST/System/Library"
 $MAC 'lipo -thin x86_64 /usr/libexec/pboard -output /tmp/pboard.x86_64 && cat /tmp/pboard.x86_64 && rm -f /tmp/pboard.x86_64' > "$DEST/pboard" && chmod 755 "$DEST/pboard"
 mkdir -p "$DEST/usr/share"
