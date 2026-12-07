@@ -1,6 +1,7 @@
 #!/bin/sh
 # framework-resources.sh DEST [IMAGE]
 # Brings, from your own Mac, the resources that the Mac's frameworks (the code in the dyld cache) read from their bundles at run time:
+#   AppKit      Resources/Services.loctable    the Services menu's titles (Text, Pictures, Files and Folders, No Services Apply, Services Settings...: without it the menu reads "Services Settings\U2026" literally)
 #   AppKit      Resources/*.car + Info.plist   NSImage imageNamed: of AppKit's own images (NSScrollPocketAdditionalDimming: every titled window
 #                                              of macOS 26 builds its scroll pocket from it and Swift traps on nil: SIGILL in -[NSWindow init...])
 #   SwiftUI     Assets.car, mac-materials.json, *.loctable, *.materialrecipe, Info.plist
@@ -29,7 +30,7 @@ mkdir -p "$DEST"
 $MAC /bin/sh -s <<'MACSIDE' | tar xf - -C "$DEST"
 cd / && {
 	F=System/Library/Frameworks; P=System/Library/PrivateFrameworks
-	for f in $F/AppKit.framework/Versions/C/Resources/*.car $F/AppKit.framework/Versions/C/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
+	for f in $F/AppKit.framework/Versions/C/Resources/*.car $F/AppKit.framework/Versions/C/Resources/Info.plist $F/AppKit.framework/Versions/C/Resources/Services.loctable; do [ -f "$f" ] && echo "$f"; done
 	for f in $F/SwiftUI.framework/Versions/A/Resources/Assets.car $F/SwiftUI.framework/Versions/A/Resources/mac-materials.json $F/SwiftUI.framework/Versions/A/Resources/*.loctable $F/SwiftUI.framework/Versions/A/Resources/*.materialrecipe $F/SwiftUI.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
 	for f in $P/CoreUI.framework/Versions/A/Resources/default.metallib $P/CoreUI.framework/Versions/A/Resources/DuplicateImageNames.plist $P/CoreUI.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
 	[ -d $P/CoreUI.framework/Versions/A/Resources/DesignLibrary-macOS.bundle ] && find $P/CoreUI.framework/Versions/A/Resources/DesignLibrary-macOS.bundle -type f
