@@ -15,4 +15,4 @@ Brings what Apple owns from **your own Mac** to the test machine.  This reposito
 Needs ssh to the FreeBSD machine (port 2222) and to the Mac (port 2229), same key.  What is copied stays on the machine and is never committed.
 
 ## Audio
-`system-resources.sh` also brings what sound needs besides the dyld cache: the audio components' `Info.plist` files, `AudioComponentRegistrar`, the alert sounds and `/usr/sbin/systemsoundserverd`.  They run as launchd jobs of `d/darwin/coreaudiod` next to pearOS's own `coreaudiod`.
+`system-resources.sh` also brings what sound needs besides the dyld cache: the audio components' `Info.plist` files, `AudioComponentRegistrar`, the alert sounds, the volume keys' `volume.aiff` and `/usr/sbin/systemsoundserverd`.  They run as launchd jobs of `d/darwin/coreaudiod` next to pearOS's own `coreaudiod`.

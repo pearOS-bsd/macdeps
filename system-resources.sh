@@ -21,6 +21,7 @@
 #   System/Library/Components/*/Contents/Info.plist, version.plist  the audio components (codecs, units): AudioToolbox and the Mac's AudioComponentRegistrar list them from these
 #   System/Library/Frameworks/AudioToolbox.framework/AudioComponentRegistrar   the Mac's registrar (launchd job of d/darwin/coreaudiod): without it AudioQueue and AVAudioPlayer do not start
 #   System/Library/Sounds                                          the alert sounds (NSSound by name, NSBeep)
+#   System/Library/LoginPlugins/BezelServices.loginPlugin/Contents/Resources/volume.aiff   the sound of the volume keys (d/darwin/bezelservices)
 #   usr/sbin/systemsoundserverd                                    the Mac's system sound daemon (AudioServicesPlaySystemSound), job of d/darwin/coreaudiod
 # The image has only empty skeletons of these bundles.  iso's rc script wsbsd_macdeps links the files from the cache disk into the tmpfs copy of /System/Library.
 # IMAGE (optional): the FAT32 image of the cache disk (cache.img), copied into with mtools (not while a VM uses it).  The files are Apple's: they stay on your machine and on the cache disk, never in a repository.
@@ -33,7 +34,7 @@ $MAC 'cd /System/Library && find Services \( -name Info.plist -o -name ServicesM
 $MAC 'cd /System/Library && tar chf - CoreServices/coreservicesd'	# (a link on the Mac: -h takes the file) | tar xf - -C "$DEST/System/Library"
 $MAC 'lipo -thin x86_64 /usr/libexec/pboard -output /tmp/pboard.x86_64 && cat /tmp/pboard.x86_64 && rm -f /tmp/pboard.x86_64' > "$DEST/pboard" && chmod 755 "$DEST/pboard"
 # audio: the components' property lists, the registrar, the alert sounds and the system sound daemon
-$MAC 'cd /System/Library && { find Components \( -name Info.plist -o -name version.plist \) -type f; echo Frameworks/AudioToolbox.framework/AudioComponentRegistrar; find Sounds -type f; } | tar cf - -T -' | tar xf - -C "$DEST/System/Library"
+$MAC 'cd /System/Library && { find Components \( -name Info.plist -o -name version.plist \) -type f; echo Frameworks/AudioToolbox.framework/AudioComponentRegistrar; find Sounds -type f; echo LoginPlugins/BezelServices.loginPlugin/Contents/Resources/volume.aiff; } | tar cf - -T -' | tar xf - -C "$DEST/System/Library"
 mkdir -p "$DEST/usr/sbin"; $MAC 'cat /usr/sbin/systemsoundserverd' > "$DEST/usr/sbin/systemsoundserverd" && chmod 755 "$DEST/usr/sbin/systemsoundserverd"
 mkdir -p "$DEST/usr/share"
 $MAC 'cd /usr/share && tar cf - icu langid' | tar xf - -C "$DEST/usr/share"
