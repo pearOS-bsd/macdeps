@@ -19,6 +19,8 @@
 #   pboard                                                         the Mac's pasteboard server (/usr/libexec/pboard, the x86_64 slice, 29 KB; it runs CoreFoundation's pasteboard store from the shared cache):
 #                                                                  without it NSPasteboard has no server (lsd-stub answers one message) and NSDraggingSession, copy and paste do not work
 #   System/Library/Components/*/Contents/Info.plist, version.plist  the audio components (codecs, units): AudioToolbox and the Mac's AudioComponentRegistrar list them from these
+#   System/Library/Components/CoreAudio.component, AudioCodecs.component   whole (about 56 MB): their programs are on disk, not in the dyld cache.  The mixers and converters are in the first
+#                                                                  (without it afplay waits for ever in silence), AAC, MP3 and the other codecs in the second ('fmt?' without it)
 #   System/Library/Frameworks/AudioToolbox.framework/AudioComponentRegistrar   the Mac's registrar (launchd job of d/darwin/coreaudiod): without it AudioQueue and AVAudioPlayer do not start
 #   System/Library/Sounds                                          the alert sounds (NSSound by name, NSBeep)
 #   System/Library/LoginPlugins/BezelServices.loginPlugin/Contents/Resources/volume.aiff   the sound of the volume keys (d/darwin/bezelservices)
@@ -34,7 +36,7 @@ $MAC 'cd /System/Library && find Services \( -name Info.plist -o -name ServicesM
 $MAC 'cd /System/Library && tar chf - CoreServices/coreservicesd'	# (a link on the Mac: -h takes the file) | tar xf - -C "$DEST/System/Library"
 $MAC 'lipo -thin x86_64 /usr/libexec/pboard -output /tmp/pboard.x86_64 && cat /tmp/pboard.x86_64 && rm -f /tmp/pboard.x86_64' > "$DEST/pboard" && chmod 755 "$DEST/pboard"
 # audio: the components' property lists, the registrar, the alert sounds and the system sound daemon
-$MAC 'cd /System/Library && { find Components \( -name Info.plist -o -name version.plist \) -type f; echo Frameworks/AudioToolbox.framework/AudioComponentRegistrar; find Sounds -type f; echo LoginPlugins/BezelServices.loginPlugin/Contents/Resources/volume.aiff; } | tar cf - -T -' | tar xf - -C "$DEST/System/Library"
+$MAC 'cd /System/Library && { find Components \( -name Info.plist -o -name version.plist \) -type f; find Components/CoreAudio.component Components/AudioCodecs.component -type f ! -path "*/_CodeSignature/*" ! -name Info.plist ! -name version.plist; echo Frameworks/AudioToolbox.framework/AudioComponentRegistrar; find Sounds -type f; echo LoginPlugins/BezelServices.loginPlugin/Contents/Resources/volume.aiff; } | tar cf - -T -' | tar xf - -C "$DEST/System/Library"
 mkdir -p "$DEST/usr/sbin"; $MAC 'cat /usr/sbin/systemsoundserverd' > "$DEST/usr/sbin/systemsoundserverd" && chmod 755 "$DEST/usr/sbin/systemsoundserverd"
 mkdir -p "$DEST/usr/share"
 $MAC 'cd /usr/share && tar cf - icu langid' | tar xf - -C "$DEST/usr/share"
