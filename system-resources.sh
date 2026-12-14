@@ -18,6 +18,10 @@
 #                                                                 empty folders for them and pbs (d/darwin/pbs) reads the bundles
 #   pboard                                                         the Mac's pasteboard server (/usr/libexec/pboard, the x86_64 slice, 29 KB; it runs CoreFoundation's pasteboard store from the shared cache):
 #                                                                  without it NSPasteboard has no server (lsd-stub answers one message) and NSDraggingSession, copy and paste do not work
+#   System/Library/Components/*/Contents/Info.plist, version.plist  the audio components (codecs, units): AudioToolbox and the Mac's AudioComponentRegistrar list them from these
+#   System/Library/Frameworks/AudioToolbox.framework/AudioComponentRegistrar   the Mac's registrar (launchd job of d/darwin/coreaudiod): without it AudioQueue and AVAudioPlayer do not start
+#   System/Library/Sounds                                          the alert sounds (NSSound by name, NSBeep)
+#   usr/sbin/systemsoundserverd                                    the Mac's system sound daemon (AudioServicesPlaySystemSound), job of d/darwin/coreaudiod
 # The image has only empty skeletons of these bundles.  iso's rc script wsbsd_macdeps links the files from the cache disk into the tmpfs copy of /System/Library.
 # IMAGE (optional): the FAT32 image of the cache disk (cache.img), copied into with mtools (not while a VM uses it).  The files are Apple's: they stay on your machine and on the cache disk, never in a repository.
 set -e
@@ -28,7 +32,10 @@ $MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Keyboard Layouts"
 $MAC 'cd /System/Library && find Services \( -name Info.plist -o -name ServicesMenu.strings \) -type f -print0 | xargs -0 tar cf -' | tar xf - -C "$DEST/System/Library" 2>/dev/null
 $MAC 'cd /System/Library && tar chf - CoreServices/coreservicesd'	# (a link on the Mac: -h takes the file) | tar xf - -C "$DEST/System/Library"
 $MAC 'lipo -thin x86_64 /usr/libexec/pboard -output /tmp/pboard.x86_64 && cat /tmp/pboard.x86_64 && rm -f /tmp/pboard.x86_64' > "$DEST/pboard" && chmod 755 "$DEST/pboard"
+# audio: the components' property lists, the registrar, the alert sounds and the system sound daemon
+$MAC 'cd /System/Library && { find Components \( -name Info.plist -o -name version.plist \) -type f; echo Frameworks/AudioToolbox.framework/AudioComponentRegistrar; find Sounds -type f; } | tar cf - -T -' | tar xf - -C "$DEST/System/Library"
+mkdir -p "$DEST/usr/sbin"; $MAC 'cat /usr/sbin/systemsoundserverd' > "$DEST/usr/sbin/systemsoundserverd" && chmod 755 "$DEST/usr/sbin/systemsoundserverd"
 mkdir -p "$DEST/usr/share"
 $MAC 'cd /usr/share && tar cf - icu langid' | tar xf - -C "$DEST/usr/share"
 echo "$(find "$DEST/System/Library" -type f | wc -l | tr -d ' ') files, $(du -sh "$DEST/System/Library" | cut -f1)"
-if [ -n "$IMAGE" ]; then mcopy -s -o -i "$IMAGE" "$DEST/System" ::/ && mmd -i "$IMAGE" ::/usr ::/usr/share 2>/dev/null; mcopy -o -i "$IMAGE" "$DEST/pboard" ::/pboard; mcopy -s -o -i "$IMAGE" "$DEST/usr/share/icu" "$DEST/usr/share/langid" ::/usr/share/ && echo "copied into $IMAGE"; fi
+if [ -n "$IMAGE" ]; then mcopy -s -o -i "$IMAGE" "$DEST/System" ::/ && mmd -i "$IMAGE" ::/usr ::/usr/share 2>/dev/null; mcopy -o -i "$IMAGE" "$DEST/pboard" ::/pboard; mcopy -s -o -i "$IMAGE" "$DEST/usr/sbin" ::/usr/ && mcopy -s -o -i "$IMAGE" "$DEST/usr/share/icu" "$DEST/usr/share/langid" ::/usr/share/ && echo "copied into $IMAGE"; fi
