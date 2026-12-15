@@ -66,6 +66,9 @@ cd / && {
 	[ -d $W/Resources ] && find $W/Resources -type f ! -path "*/_CodeSignature/*"
 	WC=$W/Frameworks/WebCore.framework/Versions/A; [ -d $WC/Resources ] && find $WC/Resources -type f ! -path "*/_CodeSignature/*"
 	[ -f $F/JavaScriptCore.framework/Versions/A/Helpers/jsc ] && echo $F/JavaScriptCore.framework/Versions/A/Helpers/jsc
+	# ShareKit (WKWebView's init calls +[SHKSharingService sortedServicesForServices:withContext:], which reads SHKServicesOrder.plist: without it -[NSData dataWithContentsOfURL:] gets a nil URL and
+	# raises an exception that kills the UI process)
+	for f in $P/ShareKit.framework/Versions/A/Resources/SHKServicesOrder.plist $P/ShareKit.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
@@ -85,6 +88,14 @@ if [ -d "$QL/Versions/A/PlugIns" ]; then
 	# the helper app of the launchd job com.apple.quicklook.ui.helper: its path has the Quartz.framework/Frameworks link in it (the image makes that link to Versions/A/Frameworks at boot)
 	[ -d "$QL/Versions/A/Resources/QuickLookUIHelper.app" ] && for d in "$QL" "$QQ"; do cp -R "$QL/Versions/A/Resources/QuickLookUIHelper.app" "$d/Resources/"; done
 fi
+# WebKit, WebCore, ShareKit: the cache disk has no links, so Resources/ and XPCServices/ at the top of the framework are real copies (the Mac has links to Versions/Current/...).  WebKit's XPC service entry
+# point does CFBundleCreate(file:///System/Library/Frameworks/WebKit.framework) and CFBundleGetFunctionPointerForName on it (without Resources/Info.plist: CFGetTypeID(NULL), SIGSEGV in every service); the
+# Networking process does CFBundleCreate(file:///System/Library/Frameworks/WebKit.framework/XPCServices/com.apple.WebKit.WebContent.xpc) and CFBundleGetInfoDictionary on it; WebCore's localized strings are looked up in WebCore.framework/Resources
+for fw in "$DEST/System/Library/Frameworks/WebKit.framework" "$DEST/System/Library/Frameworks/WebKit.framework/Versions/A/Frameworks/WebCore.framework" "$DEST/System/Library/PrivateFrameworks/ShareKit.framework"; do
+	for d in Resources XPCServices; do
+		[ -d "$fw/Versions/A/$d" ] && mkdir -p "$fw/$d" && cp -R "$fw/Versions/A/$d/." "$fw/$d/"
+	done
+done
 # QuickLookThumbnailing: the job's program is at Support/ (the Mac has it as a link to Versions/A/Support; the cache disk has no links)
 QT="$DEST/System/Library/Frameworks/QuickLookThumbnailing.framework"
 if [ -d "$QT/Versions/A/Support" ]; then mkdir -p "$QT/Support" && cp -R "$QT/Versions/A/Support/." "$QT/Support/"; fi
