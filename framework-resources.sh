@@ -19,6 +19,7 @@
 #   libobjc     /usr/lib/libobjc-trampolines.dylib (dlopened by libobjc, not in the cache; iso's wsbsd_macdeps puts it in /usr/lib)
 #   SFSymbols   CoreGlyphs.bundle and CoreGlyphsPrivate.bundle (the SF Symbols: NSImage imageWithSystemSymbolName:, CoreUI's vector glyphs; the menu-bar items of ControlCenter are symbols;
 #               the Mac has /System/Library/CoreServices/CoreGlyphs*.bundle as links to them, iso's wsbsd_macdeps makes the same links)
+#   WebKit      XPCServices/com.apple.WebKit.{WebContent,Networking,GPU}.xpc, Resources of WebKit and WebCore (sandbox profiles), JavaScriptCore's Helpers/jsc: what a WKWebView needs on disk
 # (macdeps/loaded-libraries.txt lists them.)  The image of pearOS has only skeletons of these frameworks (iso/tools/macfs.py), never Apple's files.
 # DEST gets the layout of the cache disk (the disk labelled MACCACHE, mounted on /System/Volumes by iso's rc script wsbsd_macdeps, which copies
 #   DEST/System/Library/Frameworks and PrivateFrameworks over the tmpfs copy of /System/Library at boot).
@@ -58,6 +59,13 @@ cd / && {
 	done
 	# the ThumbnailsAgent: macOS 26 has it as a real directory QuickLookThumbnailing.framework/Support (older systems: a link to Versions/A/Support)
 	for t in $F/QuickLookThumbnailing.framework/Support $F/QuickLookThumbnailing.framework/Versions/A/Support; do [ -f $t/com.apple.quicklook.ThumbnailsAgent ] && { echo $t/com.apple.quicklook.ThumbnailsAgent; break; }; done
+	# WebKit (docs/development/WEBKIT.md): the three XPC services that a WKWebView starts (WebContent, Networking, GPU: executables and Info.plists, they are not in the dyld cache; the jobs are in
+	# github.com/pearOS-bsd/d, darwin/webkit), the resources of WebKit (sandbox profiles *.sb, strings) and WebCore, and the jsc command line tool of JavaScriptCore
+	W=$F/WebKit.framework/Versions/A
+	[ -d $W/XPCServices ] && find $W/XPCServices -type f ! -path "*/_CodeSignature/*" ! -name "*.strings" ! -name "*.icns"
+	[ -d $W/Resources ] && find $W/Resources -type f ! -path "*/_CodeSignature/*"
+	WC=$W/Frameworks/WebCore.framework/Versions/A; [ -d $WC/Resources ] && find $WC/Resources -type f ! -path "*/_CodeSignature/*"
+	[ -f $F/JavaScriptCore.framework/Versions/A/Helpers/jsc ] && echo $F/JavaScriptCore.framework/Versions/A/Helpers/jsc
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
