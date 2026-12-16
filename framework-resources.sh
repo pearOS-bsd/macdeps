@@ -19,6 +19,7 @@
 #   libobjc     /usr/lib/libobjc-trampolines.dylib (dlopened by libobjc, not in the cache; iso's wsbsd_macdeps puts it in /usr/lib)
 #   SFSymbols   CoreGlyphs.bundle and CoreGlyphsPrivate.bundle (the SF Symbols: NSImage imageWithSystemSymbolName:, CoreUI's vector glyphs; the menu-bar items of ControlCenter are symbols;
 #               the Mac has /System/Library/CoreServices/CoreGlyphs*.bundle as links to them, iso's wsbsd_macdeps makes the same links)
+#   WebKit      XPCServices/com.apple.WebKit.{WebContent,Networking,GPU}.xpc, Resources of WebKit and WebCore (sandbox profiles), JavaScriptCore's Helpers/jsc: what a WKWebView needs on disk
 # (macdeps/loaded-libraries.txt lists them.)  The image of pearOS has only skeletons of these frameworks (iso/tools/macfs.py), never Apple's files.
 # DEST gets the layout of the cache disk (the disk labelled MACCACHE, mounted on /System/Volumes by iso's rc script wsbsd_macdeps, which copies
 #   DEST/System/Library/Frameworks and PrivateFrameworks over the tmpfs copy of /System/Library at boot).
@@ -58,6 +59,16 @@ cd / && {
 	done
 	# the ThumbnailsAgent: macOS 26 has it as a real directory QuickLookThumbnailing.framework/Support (older systems: a link to Versions/A/Support)
 	for t in $F/QuickLookThumbnailing.framework/Support $F/QuickLookThumbnailing.framework/Versions/A/Support; do [ -f $t/com.apple.quicklook.ThumbnailsAgent ] && { echo $t/com.apple.quicklook.ThumbnailsAgent; break; }; done
+	# WebKit (docs/development/WEBKIT.md): the three XPC services that a WKWebView starts (WebContent, Networking, GPU: executables and Info.plists, they are not in the dyld cache; the jobs are in
+	# github.com/pearOS-bsd/d, darwin/webkit), the resources of WebKit (sandbox profiles *.sb, strings) and WebCore, and the jsc command line tool of JavaScriptCore
+	W=$F/WebKit.framework/Versions/A
+	[ -d $W/XPCServices ] && find $W/XPCServices -type f ! -path "*/_CodeSignature/*" ! -name "*.strings" ! -name "*.icns"
+	[ -d $W/Resources ] && find $W/Resources -type f ! -path "*/_CodeSignature/*"
+	WC=$W/Frameworks/WebCore.framework/Versions/A; [ -d $WC/Resources ] && find $WC/Resources -type f ! -path "*/_CodeSignature/*"
+	[ -f $F/JavaScriptCore.framework/Versions/A/Helpers/jsc ] && echo $F/JavaScriptCore.framework/Versions/A/Helpers/jsc
+	# ShareKit (WKWebView's init calls +[SHKSharingService sortedServicesForServices:withContext:], which reads SHKServicesOrder.plist: without it -[NSData dataWithContentsOfURL:] gets a nil URL and
+	# raises an exception that kills the UI process)
+	for f in $P/ShareKit.framework/Versions/A/Resources/SHKServicesOrder.plist $P/ShareKit.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
@@ -77,6 +88,14 @@ if [ -d "$QL/Versions/A/PlugIns" ]; then
 	# the helper app of the launchd job com.apple.quicklook.ui.helper: its path has the Quartz.framework/Frameworks link in it (the image makes that link to Versions/A/Frameworks at boot)
 	[ -d "$QL/Versions/A/Resources/QuickLookUIHelper.app" ] && for d in "$QL" "$QQ"; do cp -R "$QL/Versions/A/Resources/QuickLookUIHelper.app" "$d/Resources/"; done
 fi
+# WebKit, WebCore, ShareKit: the cache disk has no links, so Resources/ and XPCServices/ at the top of the framework are real copies (the Mac has links to Versions/Current/...).  WebKit's XPC service entry
+# point does CFBundleCreate(file:///System/Library/Frameworks/WebKit.framework) and CFBundleGetFunctionPointerForName on it (without Resources/Info.plist: CFGetTypeID(NULL), SIGSEGV in every service); the
+# Networking process does CFBundleCreate(file:///System/Library/Frameworks/WebKit.framework/XPCServices/com.apple.WebKit.WebContent.xpc) and CFBundleGetInfoDictionary on it; WebCore's localized strings are looked up in WebCore.framework/Resources
+for fw in "$DEST/System/Library/Frameworks/WebKit.framework" "$DEST/System/Library/Frameworks/WebKit.framework/Versions/A/Frameworks/WebCore.framework" "$DEST/System/Library/PrivateFrameworks/ShareKit.framework"; do
+	for d in Resources XPCServices; do
+		[ -d "$fw/Versions/A/$d" ] && mkdir -p "$fw/$d" && cp -R "$fw/Versions/A/$d/." "$fw/$d/"
+	done
+done
 # QuickLookThumbnailing: the job's program is at Support/ (the Mac has it as a link to Versions/A/Support; the cache disk has no links)
 QT="$DEST/System/Library/Frameworks/QuickLookThumbnailing.framework"
 if [ -d "$QT/Versions/A/Support" ]; then mkdir -p "$QT/Support" && cp -R "$QT/Versions/A/Support/." "$QT/Support/"; fi
