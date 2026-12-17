@@ -15,13 +15,15 @@ set -e
 DEST="${1:?destination directory}"; IMAGE="$2"
 MAC="ssh -i $HOME/fbsd-vm/id_ed25519 -p 2229 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -q alex@localhost"
 mkdir -p "$DEST/Fonts"
-LIST='Keyboard.ttf "Apple Symbols.ttf" SFNS.ttf SFNSItalic.ttf SFNSMono.ttf SFNSMonoItalic.ttf SFNSRounded.ttf SFCompact.ttf SFCompactItalic.ttf SFCompactRounded.ttf Symbol.ttf ZapfDingbats.ttf Menlo.ttc Monaco.ttf LucidaGrande.ttc Geneva.ttf Helvetica.ttc LastResort.otf'
+# Times.ttc, Courier.ttc, HelveticaNeue.ttc, NewYork*, Palatino.ttc, Optima.ttc: the system's own serif / mono / text families that apps name (CoreText has them at these paths; without the file the name gives LastResort boxes)
+LIST='Keyboard.ttf "Apple Symbols.ttf" SFNS.ttf SFNSItalic.ttf SFNSMono.ttf SFNSMonoItalic.ttf SFNSRounded.ttf SFCompact.ttf SFCompactItalic.ttf SFCompactRounded.ttf Symbol.ttf ZapfDingbats.ttf Menlo.ttc Monaco.ttf LucidaGrande.ttc Geneva.ttf Helvetica.ttc LastResort.otf Times.ttc Courier.ttc HelveticaNeue.ttc NewYork.ttf NewYorkItalic.ttf Palatino.ttc Optima.ttc'
 # Supplemental/: CoreText's font catalog knows the Mac's 180 families by the PATH of the file (/System/Library/Fonts/Supplemental/Charter.ttc), so a font is found only there; a name whose file is missing still gives a font,
 # whose glyphs are the LastResort box (Dictionary's text face is Charter).  Add more names here when a program shows boxes (Times, Georgia, Arial ... live in Supplemental/ too).
-SUPP='Charter.ttc'
+# About 20 MB: the Arial, Times New Roman, Georgia, Courier New, Verdana, Trebuchet, Tahoma families, Palatino, Baskerville, Didot, Hoefler Text (Arial Unicode, 23 MB, and the CJK / emoji fonts are left out: the cache disk has little room)
+SUPP='Charter.ttc "Times New Roman"*.ttf Georgia*.ttf Arial.ttf "Arial Bold.ttf" "Arial Italic.ttf" "Arial Bold Italic.ttf" "Arial Black.ttf" "Arial Narrow"*.ttf "Courier New"*.ttf Verdana*.ttf "Trebuchet MS"*.ttf Tahoma*.ttf Baskerville.ttc Didot.ttc "Hoefler Text"*'
 mkdir -p "$DEST/Fonts/Supplemental"
 if [ -n "$FONTS_FROM" ]; then (cd "$FONTS_FROM/Supplemental" && eval "tar cf - $SUPP") | tar xf - -C "$DEST/Fonts/Supplemental"; (cd "$FONTS_FROM" && eval "tar cf - $LIST") | tar xf - -C "$DEST/Fonts"; else
 $MAC "cd /System/Library/Fonts/Supplemental && tar cf - $SUPP" | tar xf - -C "$DEST/Fonts/Supplemental" 2>/dev/null
-$MAC 'cd /System/Library/Fonts && tar cf - Keyboard.ttf "Apple Symbols.ttf" SFNS.ttf SFNSItalic.ttf SFNSMono.ttf SFNSMonoItalic.ttf SFNSRounded.ttf SFCompact.ttf SFCompactItalic.ttf SFCompactRounded.ttf Symbol.ttf ZapfDingbats.ttf Menlo.ttc Monaco.ttf LucidaGrande.ttc Geneva.ttf Helvetica.ttc LastResort.otf' | tar xf - -C "$DEST/Fonts"; fi
+$MAC "cd /System/Library/Fonts && tar cf - $LIST" | tar xf - -C "$DEST/Fonts"; fi
 echo "$(ls "$DEST/Fonts" | wc -l | tr -d ' ') fonts, $(du -sh "$DEST/Fonts" | cut -f1)"
 if [ -n "$IMAGE" ]; then mcopy -o -i "$IMAGE" "$DEST"/Fonts/*.t* "$DEST"/Fonts/*.otf ::/Fonts/ && { mmd -i "$IMAGE" ::/Fonts/Supplemental 2>/dev/null; mcopy -o -i "$IMAGE" "$DEST"/Fonts/Supplemental/* ::/Fonts/Supplemental/; } && echo "copied into $IMAGE"; fi
