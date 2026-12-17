@@ -16,7 +16,12 @@ DEST="${1:?destination directory}"; IMAGE="$2"
 MAC="ssh -i $HOME/fbsd-vm/id_ed25519 -p 2229 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -q alex@localhost"
 mkdir -p "$DEST/Fonts"
 LIST='Keyboard.ttf "Apple Symbols.ttf" SFNS.ttf SFNSItalic.ttf SFNSMono.ttf SFNSMonoItalic.ttf SFNSRounded.ttf SFCompact.ttf SFCompactItalic.ttf SFCompactRounded.ttf Symbol.ttf ZapfDingbats.ttf Menlo.ttc Monaco.ttf LucidaGrande.ttc Geneva.ttf Helvetica.ttc LastResort.otf'
-if [ -n "$FONTS_FROM" ]; then (cd "$FONTS_FROM" && eval "tar cf - $LIST") | tar xf - -C "$DEST/Fonts"; else
+# Supplemental/: CoreText's font catalog knows the Mac's 180 families by the PATH of the file (/System/Library/Fonts/Supplemental/Charter.ttc), so a font is found only there; a name whose file is missing still gives a font,
+# whose glyphs are the LastResort box (Dictionary's text face is Charter).  Add more names here when a program shows boxes (Times, Georgia, Arial ... live in Supplemental/ too).
+SUPP='Charter.ttc'
+mkdir -p "$DEST/Fonts/Supplemental"
+if [ -n "$FONTS_FROM" ]; then (cd "$FONTS_FROM/Supplemental" && eval "tar cf - $SUPP") | tar xf - -C "$DEST/Fonts/Supplemental"; (cd "$FONTS_FROM" && eval "tar cf - $LIST") | tar xf - -C "$DEST/Fonts"; else
+$MAC "cd /System/Library/Fonts/Supplemental && tar cf - $SUPP" | tar xf - -C "$DEST/Fonts/Supplemental" 2>/dev/null
 $MAC 'cd /System/Library/Fonts && tar cf - Keyboard.ttf "Apple Symbols.ttf" SFNS.ttf SFNSItalic.ttf SFNSMono.ttf SFNSMonoItalic.ttf SFNSRounded.ttf SFCompact.ttf SFCompactItalic.ttf SFCompactRounded.ttf Symbol.ttf ZapfDingbats.ttf Menlo.ttc Monaco.ttf LucidaGrande.ttc Geneva.ttf Helvetica.ttc LastResort.otf' | tar xf - -C "$DEST/Fonts"; fi
 echo "$(ls "$DEST/Fonts" | wc -l | tr -d ' ') fonts, $(du -sh "$DEST/Fonts" | cut -f1)"
-if [ -n "$IMAGE" ]; then mcopy -o -i "$IMAGE" "$DEST"/Fonts/* ::/Fonts/ && echo "copied into $IMAGE"; fi
+if [ -n "$IMAGE" ]; then mcopy -o -i "$IMAGE" "$DEST"/Fonts/*.t* "$DEST"/Fonts/*.otf ::/Fonts/ && { mmd -i "$IMAGE" ::/Fonts/Supplemental 2>/dev/null; mcopy -o -i "$IMAGE" "$DEST"/Fonts/Supplemental/* ::/Fonts/Supplemental/; } && echo "copied into $IMAGE"; fi
