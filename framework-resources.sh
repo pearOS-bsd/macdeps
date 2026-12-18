@@ -41,6 +41,11 @@ cd / && {
 	for n in NSTextRulerAccessory NSTextRulerOptions NSRulerViewAccessibilityPanel Ruler; do f=$F/AppKit.framework/Versions/C/Resources/$n.loctable; [ -f "$f" ] && echo "$f"; done
 	# the loctable of every nib we bring (the texts of the panels' labels: without NSAlertPanel.loctable the alert's buttons and the Quit label read as the keys)
 	for nb in $F/AppKit.framework/Versions/C/Resources/Base.lproj/*.nib $F/AppKit.framework/Versions/C/Resources/*.nib; do [ -f "$nb" ] || continue; l=$F/AppKit.framework/Versions/C/Resources/$(basename "$nb" .nib).loctable; [ -f "$l" ] && echo "$l"; done
+	# Automator.framework's resources (Assets.car, the nibs of Base.lproj, tiffs, pdfs, the loctables of its views, Info.plist: 7 MB; the two AddressBook predicate loctables, 0.7 MB, and the other
+	# languages are left out): AMWorkflowView's drawRect: builds an attributes dictionary from an image it loads from here and raises "attempt to insert nil object" without it; an exception in a
+	# draw cycle ends the program (Automator showed its window and died 6 s later with abort() in -[NSException hashString])
+	A=$F/Automator.framework/Versions/A/Resources
+	[ -d $A ] && { find $A -maxdepth 1 -type f ! -name "AddressBook*PredicateEditor.loctable" ! -name "*.strings" ! -name "AutomatorService.icns"; [ -d $A/Base.lproj ] && find $A/Base.lproj -type f; [ -d $A/en.lproj ] && find $A/en.lproj -type f ! -name "*.strings"; }
 	for f in $F/SwiftUI.framework/Versions/A/Resources/Assets.car $F/SwiftUI.framework/Versions/A/Resources/mac-materials.json $F/SwiftUI.framework/Versions/A/Resources/*.loctable $F/SwiftUI.framework/Versions/A/Resources/*.materialrecipe $F/SwiftUI.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
 	for f in $P/DesignLibrary.framework/Versions/A/Resources/Assets.car $P/DesignLibrary.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
 	for f in $P/CoreUI.framework/Versions/A/Resources/default.metallib $P/CoreUI.framework/Versions/A/Resources/DuplicateImageNames.plist $P/CoreUI.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
