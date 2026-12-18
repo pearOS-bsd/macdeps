@@ -16,3 +16,11 @@ Needs ssh to the FreeBSD machine (port 2222) and to the Mac (port 2229), same ke
 
 ## Audio
 `system-resources.sh` also brings what sound needs besides the dyld cache: the audio components' `Info.plist` files, `CoreAudio.component` and `AudioCodecs.component` whole (their programs are not in the dyld cache), `AudioComponentRegistrar`, the alert sounds, the volume keys' `volume.aiff` and `/usr/sbin/systemsoundserverd`.  They run as launchd jobs of `d/darwin/coreaudiod` next to pearOS's own `coreaudiod`.
+
+## Making the next cache disk (done for cache5, 2026-12-18)
+The cache disk is a FAT32 image (label MACCACHE, a raw file on the laptop: never written to a stick or any other medium).  Free room is the limit (cache4: 58 MB of 6.6 GB), so a new disk is a byte copy of the last one plus only the files that are new:
+1. Boot the Mac VM with its disks `snapshot=on` (`~/.pear/bin/macvm-gpu-boot NAME PORT` inside `~/.pear/bin/macvm-turn`).  The scripts have the Mac's ssh port 2229 inside them: run a copy of the script with the port of that VM (`sed s/2229/PORT/`).
+2. Run the script of the new part into an empty `DEST` (for AppKit's nibs only, add `--wildcards 'System/Library/Frameworks/AppKit.framework/*'` to the `tar x` of a copy of `framework-resources.sh`; `fonts.sh DEST` for the fonts).  Power the Mac VM off.
+3. `cp CACHE_OLD.img CACHE_NEW.img` (the old image stays read-only), then `mcopy -s -o -i CACHE_NEW.img DEST/System ::/` and the fonts into `::/Fonts` (`mmd ::/Fonts/Supplemental` first), `chmod a-w`, `sha256sum`.
+4. Test it on a private ISO VM (`tools/run-vm.sh` of the iso repository takes the image as its second argument, read-only), not with files copied by hand.
+`framework-resources.sh` brings AppKit's nibs (`Resources/*.nib`, `Resources/Base.lproj/*.nib`), `en.lproj/UserInterfaceSizing.plist` and the loctables of the nibs; `fonts.sh` the Supplemental families that the Mac's CoreText catalog names by path (Arial, Times New Roman, Georgia, Courier New, Verdana, Trebuchet, Tahoma, Charter, Baskerville, Didot, Hoefler Text) and Times, Courier, Helvetica Neue, New York, Palatino, Optima.  Left out for room: Arial Unicode (23 MB), the CJK fonts and Apple Color Emoji.
