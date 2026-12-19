@@ -32,6 +32,9 @@ DEST="${1:?destination directory}"; IMAGE="$2"
 MAC="ssh -i $HOME/fbsd-vm/id_ed25519 -p 2229 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -q alex@localhost"
 mkdir -p "$DEST/System/Library"
 $MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Keyboard Layouts" CoreServices/SystemAppearance.bundle CoreServices/CoreTypes.bundle CoreServices/com.apple.NSServicesRestrictions.plist' | tar xf - -C "$DEST/System/Library"
+# input methods: TIS lists the input sources from the system cache (Caches/com.apple.IntlDataCache.le and .le.kbdx, made by the Mac's installer: without them only the 240 keyboard layouts are listed
+# and no input method), the job of the IMK launch agent (HIToolbox checks that the plist and the program exist before it takes the modern IMK client path)
+$MAC 'cd /System/Library && tar cf - --exclude _CodeSignature Caches/com.apple.IntlDataCache.le Caches/com.apple.IntlDataCache.le.kbdx LaunchAgents/com.apple.imklaunchagent.plist' | tar xf - -C "$DEST/System/Library"
 $MAC 'cd /System/Library && find Services \( -name Info.plist -o -name ServicesMenu.strings \) -type f -print0 | xargs -0 tar cf -' | tar xf - -C "$DEST/System/Library" 2>/dev/null
 # coreservicesd is a link on the Mac: tar -h takes the file (the pipe to tar x was inside a comment until now, so the file never reached the disk)
 $MAC 'cd /System/Library && tar chf - CoreServices/coreservicesd' | tar xf - -C "$DEST/System/Library"

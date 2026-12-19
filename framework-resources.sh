@@ -85,6 +85,12 @@ cd / && {
 	# ShareKit (WKWebView's init calls +[SHKSharingService sortedServicesForServices:withContext:], which reads SHKServicesOrder.plist: without it -[NSData dataWithContentsOfURL:] gets a nil URL and
 	# raises an exception that kills the UI process)
 	for f in $P/ShareKit.framework/Versions/A/Resources/SHKServicesOrder.plist $P/ShareKit.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
+	# input methods (d/darwin/inputmethodkit, docs INPUT-METHODS.md): the IMK launch agent (the program of /System/Library/LaunchAgents/com.apple.imklaunchagent.plist; system-resources.sh brings the plist),
+	# the XPC service of HIServices that the text input stack asks at the first key, and TextInputUI's remote cursor UI (the job of d/darwin/inputmethodkit names both programs)
+	for f in $F/InputMethodKit.framework/Versions/A/Resources/imklaunchagent; do [ -f "$f" ] && echo "$f"; done
+	for x in $F/ApplicationServices.framework/Versions/A/Frameworks/HIServices.framework/Versions/A/XPCServices $P/TextInputUIMacHelper.framework/Versions/A/XPCServices; do
+		[ -d "$x" ] && find "$x" -type f ! -path "*/_CodeSignature/*" ! -name "*.strings" ! -name "*.loctable" ! -name "*.nib"
+	done
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
