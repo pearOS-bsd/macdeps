@@ -60,6 +60,10 @@ cd / && {
 	H=$F/Carbon.framework/Versions/A/Frameworks/HIToolbox.framework/Versions/A/Resources
 	for f in $H/Extras2.rsrc $H/HIToolbox.rsrc $H/Info.plist $H/version.plist $H/*.loctable $H/*.png $H/TIS*.plist; do [ -f "$f" ] && echo "$f"; done
 	[ -d $H/English.lproj ] && find $H/English.lproj -type f
+	# the open and save panel (dev only, docs/development/WEBKIT.md sections 23 to 28): Apple's view service of AppKit (the image has our old GNUstep stand-in at this path) and FinderKit's resources (the nibs of the panel's
+	# views, 2.4 MB: TagEditorView ...); the Finder.app's MyLibraries are brought by system-resources.sh.  The files are linked into the tmpfs copy of /System/Library by iso's wsbsd_macdeps
+	S=$F/AppKit.framework/Versions/C/XPCServices/com.apple.appkit.xpc.openAndSavePanelService.xpc; [ -d $S ] && find $S -type f ! -path "*/_CodeSignature/*"
+	K=$P/FinderKit.framework/Versions/A/Resources; [ -d $K ] && find $K -type f ! -path "*/_CodeSignature/*"
 	# Quick Look (docs/development/QUICKLOOK.md): QLPreviewPanel's UI is the XPC service QuickLookUIService.xpc and the preview plug-ins (*.qldisplay, the generation extension), all real executables on disk
 	Q=$F/QuickLookUI.framework/Versions/A; [ -d $Q/XPCServices ] && find $Q/XPCServices $Q/PlugIns -type f ! -path "*/_CodeSignature/*" ! -name "*.strings" ! -name "*.nib"
 	# the framework's own resources: Assets.car holds the images of the panel's buttons (the close and full screen buttons are drawn from it: without it the toolbar shows the words "Button Button"), the loctables the panel's texts

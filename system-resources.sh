@@ -33,7 +33,10 @@ MAC="ssh -i $HOME/fbsd-vm/id_ed25519 -p 2229 -o IdentitiesOnly=yes -o BatchMode=
 mkdir -p "$DEST/System/Library"
 $MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Keyboard Layouts" CoreServices/SystemAppearance.bundle CoreServices/CoreTypes.bundle CoreServices/com.apple.NSServicesRestrictions.plist' | tar xf - -C "$DEST/System/Library"
 $MAC 'cd /System/Library && find Services \( -name Info.plist -o -name ServicesMenu.strings \) -type f -print0 | xargs -0 tar cf -' | tar xf - -C "$DEST/System/Library" 2>/dev/null
-$MAC 'cd /System/Library && tar chf - CoreServices/coreservicesd'	# (a link on the Mac: -h takes the file) | tar xf - -C "$DEST/System/Library"
+# coreservicesd is a link on the Mac: tar -h takes the file (the pipe to tar x was inside a comment until now, so the file never reached the disk)
+$MAC 'cd /System/Library && tar chf - CoreServices/coreservicesd' | tar xf - -C "$DEST/System/Library"
+# Finder's own libraries (the four *.cannedSearch bundles: FinderKit's sidebar and the open and save panel service read them)
+$MAC 'cd /System/Library && tar cf - --exclude _CodeSignature CoreServices/Finder.app/Contents/Resources/MyLibraries' | tar xf - -C "$DEST/System/Library"
 $MAC 'lipo -thin x86_64 /usr/libexec/pboard -output /tmp/pboard.x86_64 && cat /tmp/pboard.x86_64 && rm -f /tmp/pboard.x86_64' > "$DEST/pboard" && chmod 755 "$DEST/pboard"
 # audio: the components' property lists, the registrar, the alert sounds and the system sound daemon
 $MAC 'cd /System/Library && { find Components \( -name Info.plist -o -name version.plist \) -type f; find Components/CoreAudio.component Components/AudioCodecs.component -type f ! -path "*/_CodeSignature/*" ! -name Info.plist ! -name version.plist; echo Frameworks/AudioToolbox.framework/AudioComponentRegistrar; find Sounds -type f; echo LoginPlugins/BezelServices.loginPlugin/Contents/Resources/volume.aiff; } | tar cf - -T -' | tar xf - -C "$DEST/System/Library"
@@ -41,4 +44,4 @@ mkdir -p "$DEST/usr/sbin"; $MAC 'cat /usr/sbin/systemsoundserverd' > "$DEST/usr/
 mkdir -p "$DEST/usr/share"
 $MAC 'cd /usr/share && tar cf - icu langid' | tar xf - -C "$DEST/usr/share"
 echo "$(find "$DEST/System/Library" -type f | wc -l | tr -d ' ') files, $(du -sh "$DEST/System/Library" | cut -f1)"
-if [ -n "$IMAGE" ]; then mcopy -s -o -i "$IMAGE" "$DEST/System" ::/ && mmd -i "$IMAGE" ::/usr ::/usr/share 2>/dev/null; mcopy -o -i "$IMAGE" "$DEST/pboard" ::/pboard; mcopy -s -o -i "$IMAGE" "$DEST/usr/sbin" ::/usr/ && mcopy -s -o -i "$IMAGE" "$DEST/usr/share/icu" "$DEST/usr/share/langid" ::/usr/share/ && echo "copied into $IMAGE"; fi
+if [ -n "$IMAGE" ]; then mmd -i "$IMAGE" ::Data 2>/dev/null; mcopy -s -o -i "$IMAGE" "$DEST/System" ::/ && mmd -i "$IMAGE" ::/usr ::/usr/share 2>/dev/null; mcopy -o -i "$IMAGE" "$DEST/pboard" ::/pboard; mcopy -s -o -i "$IMAGE" "$DEST/usr/sbin" ::/usr/ && mcopy -s -o -i "$IMAGE" "$DEST/usr/share/icu" "$DEST/usr/share/langid" ::/usr/share/ && echo "copied into $IMAGE"; fi
