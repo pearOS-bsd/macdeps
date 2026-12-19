@@ -37,6 +37,17 @@ $MAC 'cd /System/Library && find Services \( -name Info.plist -o -name ServicesM
 $MAC 'cd /System/Library && tar chf - CoreServices/coreservicesd' | tar xf - -C "$DEST/System/Library"
 # Finder's own libraries (the four *.cannedSearch bundles: FinderKit's sidebar and the open and save panel service read them)
 $MAC 'cd /System/Library && tar cf - --exclude _CodeSignature CoreServices/Finder.app/Contents/Resources/MyLibraries' | tar xf - -C "$DEST/System/Library"
+# input methods (Edit > Emoji & Symbols = TISLaunchCharacterPalette -> imklaunchagent -> Launch Services -> CharacterPalette; docs/development/INPUT-METHODS.md): the text input source cache that TIS lists
+# the input methods from (made on a Mac by the installer; without it TIS lists only the keyboard layouts and no palette is found), the plist of the launch agent (HIToolbox checks that the FILE exists), and the
+# programs the jobs of d/darwin/inputmethodkit run (x86_64 slices): imklaunchagent, TextInputSwitcher, HIServices' XPC service, TextInputUI's CursorUIViewService, SafariPlatformSupport's helper
+$MAC 'cd /System/Library && tar cf - Caches/com.apple.IntlDataCache.le Caches/com.apple.IntlDataCache.le.kbdx LaunchAgents/com.apple.imklaunchagent.plist' | tar xf - -C "$DEST/System/Library"
+for P in Frameworks/InputMethodKit.framework/Versions/A/Resources/imklaunchagent CoreServices/TextInputSwitcher.app/Contents/MacOS/TextInputSwitcher \
+	Frameworks/ApplicationServices.framework/Versions/A/Frameworks/HIServices.framework/Versions/A/XPCServices/com.apple.hiservices-xpcservice.xpc/Contents/MacOS/com.apple.hiservices-xpcservice \
+	PrivateFrameworks/TextInputUIMacHelper.framework/Versions/A/XPCServices/CursorUIViewService.xpc/Contents/MacOS/CursorUIViewService \
+	PrivateFrameworks/SafariPlatformSupport.framework/Versions/A/XPCServices/com.apple.SafariPlatformSupport.Helper.xpc/Contents/MacOS/com.apple.SafariPlatformSupport.Helper; do
+	mkdir -p "$DEST/System/Library/$(dirname "$P")"; $MAC "lipo -thin x86_64 /System/Library/$P -output /tmp/imf.x86_64 && cat /tmp/imf.x86_64 && rm -f /tmp/imf.x86_64" > "$DEST/System/Library/$P" && chmod 755 "$DEST/System/Library/$P"
+done
+$MAC 'cd /System/Library && tar cf - --exclude MacOS --exclude _CodeSignature CoreServices/TextInputSwitcher.app Frameworks/ApplicationServices.framework/Versions/A/Frameworks/HIServices.framework/Versions/A/XPCServices PrivateFrameworks/TextInputUIMacHelper.framework/Versions/A/XPCServices PrivateFrameworks/SafariPlatformSupport.framework/Versions/A/XPCServices' | tar xf - -C "$DEST/System/Library"
 $MAC 'lipo -thin x86_64 /usr/libexec/pboard -output /tmp/pboard.x86_64 && cat /tmp/pboard.x86_64 && rm -f /tmp/pboard.x86_64' > "$DEST/pboard" && chmod 755 "$DEST/pboard"
 # audio: the components' property lists, the registrar, the alert sounds and the system sound daemon
 $MAC 'cd /System/Library && { find Components \( -name Info.plist -o -name version.plist \) -type f; find Components/CoreAudio.component Components/AudioCodecs.component -type f ! -path "*/_CodeSignature/*" ! -name Info.plist ! -name version.plist; echo Frameworks/AudioToolbox.framework/AudioComponentRegistrar; find Sounds -type f; echo LoginPlugins/BezelServices.loginPlugin/Contents/Resources/volume.aiff; } | tar cf - -T -' | tar xf - -C "$DEST/System/Library"
