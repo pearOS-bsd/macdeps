@@ -11,6 +11,8 @@
 #                                                                 2026-12-23 (iso build.sh ICU_DATA=own, built by thirdparty/icu), so nothing is copied from the Mac by default
 #   System/Library/CoreServices/CoreTypes.bundle                   the type icons (TrashIcon.icns, DownloadsFolder.icns, UnknownFSObjectIcon.icns ...) and the
 #                                                                 type declarations: IconServices' fallback resources (AppKit asserts in NSISIconImageRepGetCGImage without them)
+#   System/Library/Spotlight                                       the Spotlight importers (18 .mdimporter plug-ins, 5 MB): our mds runs them in mdworker for the text and the other
+#                                                                  attributes inside files (d/darwin/mds)
 #   System/Library/CoreServices/coreservicesd                      the Mac's daemon that gives programs the identifiers of the volumes (CarbonCore's FileIDTree): without it Launch Services
 #                                                                  cannot register or open an application that is not on the system volume (-43)
 #   System/Library/CoreServices/com.apple.NSServicesRestrictions.plist   the list of the services that stay unrestricted (3 KB): pbs (d/darwin/pbs) marks the com.apple.* services that
@@ -36,7 +38,7 @@ set -e
 DEST="${1:?destination directory}"; IMAGE="$2"
 MAC="ssh -i $HOME/fbsd-vm/id_ed25519 -p 2229 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -q alex@localhost"
 mkdir -p "$DEST/System/Library"
-$MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Keyboard Layouts" CoreServices/SystemAppearance.bundle CoreServices/CoreTypes.bundle CoreServices/com.apple.NSServicesRestrictions.plist' | tar xf - -C "$DEST/System/Library"
+$MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Keyboard Layouts" CoreServices/SystemAppearance.bundle CoreServices/CoreTypes.bundle CoreServices/com.apple.NSServicesRestrictions.plist Spotlight' | tar xf - -C "$DEST/System/Library"
 $MAC 'cd /System/Library && find Services \( -name Info.plist -o -name ServicesMenu.strings \) -type f -print0 | xargs -0 tar cf -' | tar xf - -C "$DEST/System/Library" 2>/dev/null
 # the system trust store of the Mac (trustd's anchors and Valid snapshot; the image has the open 158 roots)
 mkdir -p "$DEST/System/Library/Security"
