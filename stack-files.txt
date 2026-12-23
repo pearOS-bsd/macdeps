@@ -741,7 +741,6 @@ usr/sbin/bluetoothd
 usr/sbin/BootCacheControl
 usr/sbin/BTLEServer
 usr/sbin/BTLEServerAgent
-usr/sbin/cfprefsd
 usr/sbin/chat
 usr/sbin/checkgid
 usr/sbin/chown
