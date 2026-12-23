@@ -1,5 +1,7 @@
 #!/bin/sh
 # fonts.sh DEST [IMAGE]
+# The image has fonts of its own (pearOS-bsd/fonts, under Apple's file and PostScript names): with this disk Apple's replace them file by file (rc.conf wsbsd_fonts="own" keeps ours, to compare).
+# This script is only for running with Apple's fonts.
 # Brings, from your own Mac, the fonts that CoreText needs at run time and that the cache disk did not have (it had SFNS, SFNSItalic, SFNSMono, Helvetica and LastResort only), for the cache disk's Fonts/ directory
 # (iso's rc script wsbsd_macdeps copies Fonts/* into the tmpfs copy of /System/Library/Fonts at boot; there is no font daemon: CoreText reads the directory itself):
 #   Keyboard.ttf        the modifier key glyphs and the key caps of the menus' key equivalents (the Mac's menus draw "command N" with the UI font type kCTFontUIFontMenuItemCmdKey = this font; without it
