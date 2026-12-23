@@ -2,6 +2,9 @@
 # feature-flags.sh DEST [IMAGE]
 # The feature flags of the owner's Mac (/System/Library/FeatureFlags: Domain/*.plist and Unified/*): os_feature_enabled() of the Mac's libraries reads them, and a
 # missing directory turns every flag off (the real Dock then takes other paths than on a Mac: WindowServer/CAWindowContent is FeatureComplete on macOS 26.7.2).
+# NOT NEEDED BY THE IMAGE any more (2026-12-23): the image writes its own files from iso/data/featureflags (iso build.sh FEATUREFLAGS=own).  This script stays for two uses:
+#   - to compare ("FEATUREFLAGS=mac", rc.conf wsbsd_featureflags="mac"): the cache disk's files are laid over the image's;
+#   - to refresh the table for a new macOS: sh feature-flags.sh DEST && python3 iso/tools/featureflags.py dump DEST/System/Library/FeatureFlags iso/data/featureflags
 # DEST gets the layout of the cache disk (System/Library/FeatureFlags; iso's rc script wsbsd_macdeps copies it into the tmpfs copy of /System/Library).
 # IMAGE (optional): the FAT32 image of the cache disk (cache.img), copied into with mtools.  The files are Apple's: they stay on your machine and on the cache disk.
 set -e

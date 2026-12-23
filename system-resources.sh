@@ -5,9 +5,10 @@
 #                                                                 "Apple Keyboard Layout (CFBundleCopyResourceURLInDirectory) failed", TSMProcessRawKeyCode -192)
 #   System/Library/CoreServices/SystemAppearance.bundle            Aqua / DarkAqua asset catalogs: NSCoreUIImageRep's system appearance renderer (AppKit throws
 #                                                                 when an NSImage named "NSActionTemplate"-like system image is looked up: the Apple menu of a key equivalent)
-#   usr/share/icu, usr/share/langid                                ICU's data (icudt*.dat: break iterators, collation) and CoreNLP's language identifier
-#                                                                 (langid.inv): typing in a text field of a Mac program uses them (Spotlight aborted in
-#                                                                 LanguageIdentifier.c, then crashed in ubrk_first); the image links /usr/share/icu and langid here
+#   usr/share/langid                                               CoreNLP's language identifier (langid.inv): typing in a text field of a Mac program uses it
+#                                                                 (Spotlight aborted in LanguageIdentifier.c, then crashed in ubrk_first); the image links /usr/share/langid here
+#   usr/share/icu                                                  ONLY with ICU_FROM_MAC=1 (to compare with ours): ICU's data (icudt*.dat, icutzformat.txt).  The image has its own since
+#                                                                 2026-12-23 (iso build.sh ICU_DATA=own, built by thirdparty/icu), so nothing is copied from the Mac by default
 #   System/Library/CoreServices/CoreTypes.bundle                   the type icons (TrashIcon.icns, DownloadsFolder.icns, UnknownFSObjectIcon.icns ...) and the
 #                                                                 type declarations: IconServices' fallback resources (AppKit asserts in NSISIconImageRepGetCGImage without them)
 #   System/Library/CoreServices/coreservicesd                      the Mac's daemon that gives programs the identifiers of the volumes (CarbonCore's FileIDTree): without it Launch Services
@@ -48,6 +49,7 @@ $MAC 'lipo -thin x86_64 /usr/libexec/pboard -output /tmp/pboard.x86_64 && cat /t
 $MAC 'cd /System/Library && { find Components \( -name Info.plist -o -name version.plist \) -type f; find Components/CoreAudio.component Components/AudioCodecs.component -type f ! -path "*/_CodeSignature/*" ! -name Info.plist ! -name version.plist; echo Frameworks/AudioToolbox.framework/AudioComponentRegistrar; find Sounds -type f; echo LoginPlugins/BezelServices.loginPlugin/Contents/Resources/volume.aiff; } | tar cf - -T -' | tar xf - -C "$DEST/System/Library"
 mkdir -p "$DEST/usr/sbin"; $MAC 'cat /usr/sbin/systemsoundserverd' > "$DEST/usr/sbin/systemsoundserverd" && chmod 755 "$DEST/usr/sbin/systemsoundserverd"
 mkdir -p "$DEST/usr/share"
-$MAC 'cd /usr/share && tar cf - icu langid' | tar xf - -C "$DEST/usr/share"
+$MAC 'cd /usr/share && tar cf - langid' | tar xf - -C "$DEST/usr/share"
+if [ -n "${ICU_FROM_MAC:-}" ]; then $MAC 'cd /usr/share && tar cf - icu' | tar xf - -C "$DEST/usr/share"; fi
 echo "$(find "$DEST/System/Library" -type f | wc -l | tr -d ' ') files, $(du -sh "$DEST/System/Library" | cut -f1)"
-if [ -n "$IMAGE" ]; then mmd -i "$IMAGE" ::Data 2>/dev/null; mcopy -s -o -i "$IMAGE" "$DEST/System" ::/ && mmd -i "$IMAGE" ::/usr ::/usr/share 2>/dev/null; mcopy -o -i "$IMAGE" "$DEST/pboard" ::/pboard; mcopy -s -o -i "$IMAGE" "$DEST/usr/sbin" ::/usr/ && mcopy -s -o -i "$IMAGE" "$DEST/usr/share/icu" "$DEST/usr/share/langid" ::/usr/share/ && echo "copied into $IMAGE"; fi
+if [ -n "$IMAGE" ]; then mmd -i "$IMAGE" ::Data 2>/dev/null; mcopy -s -o -i "$IMAGE" "$DEST/System" ::/ && mmd -i "$IMAGE" ::/usr ::/usr/share 2>/dev/null; mcopy -o -i "$IMAGE" "$DEST/pboard" ::/pboard; mcopy -s -o -i "$IMAGE" "$DEST/usr/sbin" ::/usr/ && mcopy -s -o -i "$IMAGE" "$DEST/usr/share/langid" ::/usr/share/ && { [ -d "$DEST/usr/share/icu" ] && mcopy -s -o -i "$IMAGE" "$DEST/usr/share/icu" ::/usr/share/; :; } && echo "copied into $IMAGE"; fi
