@@ -25,6 +25,9 @@
 #   System/Library/Sounds                                          the alert sounds (NSSound by name, NSBeep)
 #   System/Library/LoginPlugins/BezelServices.loginPlugin/Contents/Resources/volume.aiff   the sound of the volume keys (d/darwin/bezelservices)
 #   usr/sbin/systemsoundserverd                                    the Mac's system sound daemon (AudioServicesPlaySystemSound), job of d/darwin/coreaudiod
+#   System/Library/Security/Certificates.bundle/Contents/Resources   the system trust store (22 MB): Anchors/ (the 290 anchors, 132 more than the open security_certificates), Anchors.plist (their
+#                                                                 types and policy limits), EVRoots, CertificatePinning, TrustedCTLogs, ValidUpdate.plist + valid.sqlite3 (the Valid snapshot, revocation data).
+#                                                                 trustd (github.com/pearOS-bsd/Security) reads them as Apple's does; without them it has the open 158 roots (docs TRUSTD-SECD.md section 12)
 # The image has only empty skeletons of these bundles.  iso's rc script wsbsd_macdeps links the files from the cache disk into the tmpfs copy of /System/Library.
 # IMAGE (optional): the FAT32 image of the cache disk (cache.img), copied into with mtools (not while a VM uses it).  The files are Apple's: they stay on your machine and on the cache disk, never in a repository.
 set -e
@@ -33,6 +36,9 @@ MAC="ssh -i $HOME/fbsd-vm/id_ed25519 -p 2229 -o IdentitiesOnly=yes -o BatchMode=
 mkdir -p "$DEST/System/Library"
 $MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Keyboard Layouts" CoreServices/SystemAppearance.bundle CoreServices/CoreTypes.bundle CoreServices/com.apple.NSServicesRestrictions.plist' | tar xf - -C "$DEST/System/Library"
 $MAC 'cd /System/Library && find Services \( -name Info.plist -o -name ServicesMenu.strings \) -type f -print0 | xargs -0 tar cf -' | tar xf - -C "$DEST/System/Library" 2>/dev/null
+# the system trust store of the Mac (trustd's anchors and Valid snapshot; the image has the open 158 roots)
+mkdir -p "$DEST/System/Library/Security"
+$MAC 'cd /System/Library/Security && tar cf - Certificates.bundle/Contents/Resources' 2>/dev/null | tar xf - -C "$DEST/System/Library/Security" 2>/dev/null
 # coreservicesd is a link on the Mac: tar -h takes the file (the pipe to tar x was inside a comment until now, so the file never reached the disk)
 $MAC 'cd /System/Library && tar chf - CoreServices/coreservicesd' | tar xf - -C "$DEST/System/Library"
 # Finder's own libraries (the four *.cannedSearch bundles: FinderKit's sidebar and the open and save panel service read them)
