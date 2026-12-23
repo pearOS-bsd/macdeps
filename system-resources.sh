@@ -25,6 +25,7 @@
 #   System/Library/Frameworks/AudioToolbox.framework/AudioComponentRegistrar   the Mac's registrar (launchd job of d/darwin/coreaudiod): without it AudioQueue and AVAudioPlayer do not start
 #   System/Library/Sounds                                          the alert sounds (NSSound by name, NSBeep)
 #   System/Library/LoginPlugins/BezelServices.loginPlugin/Contents/Resources/volume.aiff   the sound of the volume keys (d/darwin/bezelservices)
+#   usr/bin/mdfind, mdls, mdutil, mdimport                          Spotlight's command line tools (x86_64 slices); the server is ours (github.com/pearOS-bsd/d darwin/mds)
 #   usr/sbin/systemsoundserverd                                    the Mac's system sound daemon (AudioServicesPlaySystemSound), job of d/darwin/coreaudiod
 #   System/Library/Security/Certificates.bundle/Contents/Resources   the system trust store (22 MB): Anchors/ (the 290 anchors, 132 more than the open security_certificates), Anchors.plist (their
 #                                                                 types and policy limits), EVRoots, CertificatePinning, TrustedCTLogs, ValidUpdate.plist + valid.sqlite3 (the Valid snapshot, revocation data).
@@ -47,9 +48,11 @@ $MAC 'cd /System/Library && tar cf - --exclude _CodeSignature CoreServices/Finde
 $MAC 'lipo -thin x86_64 /usr/libexec/pboard -output /tmp/pboard.x86_64 && cat /tmp/pboard.x86_64 && rm -f /tmp/pboard.x86_64' > "$DEST/pboard" && chmod 755 "$DEST/pboard"
 # audio: the components' property lists, the registrar, the alert sounds and the system sound daemon
 $MAC 'cd /System/Library && { find Components \( -name Info.plist -o -name version.plist \) -type f; find Components/CoreAudio.component Components/AudioCodecs.component -type f ! -path "*/_CodeSignature/*" ! -name Info.plist ! -name version.plist; echo Frameworks/AudioToolbox.framework/AudioComponentRegistrar; find Sounds -type f; echo LoginPlugins/BezelServices.loginPlugin/Contents/Resources/volume.aiff; } | tar cf - -T -' | tar xf - -C "$DEST/System/Library"
+# Spotlight's command line tools (the image has /usr/bin/mdfind ... as links to these; our mds answers them)
+mkdir -p "$DEST/usr/bin"; for t in mdfind mdls mdutil mdimport; do $MAC "lipo -thin x86_64 /usr/bin/$t -output /tmp/$t.x86_64 && cat /tmp/$t.x86_64 && rm -f /tmp/$t.x86_64" > "$DEST/usr/bin/$t" && chmod 755 "$DEST/usr/bin/$t"; done
 mkdir -p "$DEST/usr/sbin"; $MAC 'cat /usr/sbin/systemsoundserverd' > "$DEST/usr/sbin/systemsoundserverd" && chmod 755 "$DEST/usr/sbin/systemsoundserverd"
 mkdir -p "$DEST/usr/share"
 if [ -n "${LANGID_FROM_MAC:-}" ]; then $MAC 'cd /usr/share && tar cf - langid' | tar xf - -C "$DEST/usr/share"; fi
 if [ -n "${ICU_FROM_MAC:-}" ]; then $MAC 'cd /usr/share && tar cf - icu' | tar xf - -C "$DEST/usr/share"; fi
 echo "$(find "$DEST/System/Library" -type f | wc -l | tr -d ' ') files, $(du -sh "$DEST/System/Library" | cut -f1)"
-if [ -n "$IMAGE" ]; then mmd -i "$IMAGE" ::Data 2>/dev/null; mcopy -s -o -i "$IMAGE" "$DEST/System" ::/ && mmd -i "$IMAGE" ::/usr ::/usr/share 2>/dev/null; mcopy -o -i "$IMAGE" "$DEST/pboard" ::/pboard; mcopy -s -o -i "$IMAGE" "$DEST/usr/sbin" ::/usr/ && { [ -d "$DEST/usr/share/langid" ] && mcopy -s -o -i "$IMAGE" "$DEST/usr/share/langid" ::/usr/share/; :; } && { [ -d "$DEST/usr/share/icu" ] && mcopy -s -o -i "$IMAGE" "$DEST/usr/share/icu" ::/usr/share/; :; } && echo "copied into $IMAGE"; fi
+if [ -n "$IMAGE" ]; then mmd -i "$IMAGE" ::Data 2>/dev/null; mcopy -s -o -i "$IMAGE" "$DEST/System" ::/ && mmd -i "$IMAGE" ::/usr ::/usr/share 2>/dev/null; mcopy -o -i "$IMAGE" "$DEST/pboard" ::/pboard; mcopy -s -o -i "$IMAGE" "$DEST/usr/sbin" ::/usr/ && mcopy -s -o -i "$IMAGE" "$DEST/usr/bin" ::/usr/ && { [ -d "$DEST/usr/share/langid" ] && mcopy -s -o -i "$IMAGE" "$DEST/usr/share/langid" ::/usr/share/; :; } && { [ -d "$DEST/usr/share/icu" ] && mcopy -s -o -i "$IMAGE" "$DEST/usr/share/icu" ::/usr/share/; :; } && echo "copied into $IMAGE"; fi
