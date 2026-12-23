@@ -18,6 +18,7 @@
 #   ViewBridge  XPCServices/ViewBridgeAuxiliary.xpc (the broker through which a view service and its host find each other: QuickLookUIService, the open and save panel service, text-input services)
 #   QuickLook   quicklookd.app (the daemon behind QuickLook.framework; also copied to QuickLook.framework/Resources), QuickLookThumbnailing's Support/com.apple.quicklook.ThumbnailsAgent, QuickLookUI's Resources/QuickLookUIHelper.app: the programs of
 #               the launchd jobs of d/darwin/quicklook (executables that are not in the dyld cache; 1 MB)
+#   Security    Resources/{mdsDirectory.db,mdsObject.db,*.mds,*.mdsinfo,*.plist}  the MDS data that securityd (the file keychain daemon of github.com/pearOS-bsd/Security) installs into /private/var/db/mds
 #   libobjc     /usr/lib/libobjc-trampolines.dylib (dlopened by libobjc, not in the cache; iso's wsbsd_macdeps puts it in /usr/lib)
 #   SFSymbols   CoreGlyphs.bundle and CoreGlyphsPrivate.bundle (the SF Symbols: NSImage imageWithSystemSymbolName:, CoreUI's vector glyphs; the menu-bar items of ControlCenter are symbols;
 #               the Mac has /System/Library/CoreServices/CoreGlyphs*.bundle as links to them, iso's wsbsd_macdeps makes the same links)
@@ -85,6 +86,10 @@ cd / && {
 	# ShareKit (WKWebView's init calls +[SHKSharingService sortedServicesForServices:withContext:], which reads SHKServicesOrder.plist: without it -[NSData dataWithContentsOfURL:] gets a nil URL and
 	# raises an exception that kills the UI process)
 	for f in $P/ShareKit.framework/Versions/A/Resources/SHKServicesOrder.plist $P/ShareKit.framework/Versions/A/Resources/Info.plist; do [ -f "$f" ] && echo "$f"; done
+	# Security: the MDS data of the framework (mdsDirectory.db, mdsObject.db, csp_capabilities_common.mds and the *.mdsinfo files: securityd's MDS_Install builds /private/var/db/mds/system from them; without
+	# them the file keychains have no CSP / DL module list), version.plist and Info.plist, FDEPrefs.plist, TimeStampingPrefs.plist, SFAnalytics.plist, SecDebugErrorMessages.strings (the top level of
+	# Versions/A/Resources only, 0.2 MB).  The keychain daemons of pearOS (github.com/pearOS-bsd/Security: securityd, secd) run against Apple's Security.framework of the cache
+	[ -d $F/Security.framework/Versions/A/Resources ] && find $F/Security.framework/Versions/A/Resources -maxdepth 1 -type f
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
