@@ -131,9 +131,18 @@ for p in System/Library/PrivateFrameworks/ViewBridge.framework/Versions/A/XPCSer
 	System/Library/Frameworks/Quartz.framework/Versions/A/Frameworks/QuickLookUI.framework/Resources/QuickLookUIHelper.app/Contents/MacOS/QuickLookUIHelper; do
 	[ -x "$DEST/$p" ] || echo "WARNING: $p is missing (a Quick Look job of d will not load)" >&2
 done
+# Liquid Glass without Metal: QuartzCore's glass shader as GLSL ES for WindowServer's GL compositor, made here from the default.metallib just copied (glass-shaders.sh).  Without the file the compositor
+# draws its own older material (the Dock loses its lens), so a failure is reported at the end with a non-zero exit (the disk is still written).  GLASS_SHADERS=0: leave it out on purpose.
+GLASS=ok
+if [ "${GLASS_SHADERS:-1}" != 0 ]; then
+	H="$(cd "$(dirname "$0")" && pwd)"; M2V="${M2V:-$HOME/pearOS/metal2vulkan/target/release/metal2vulkan}"; M2VSRC="${M2V%/target/release/metal2vulkan}"
+	[ -x "$M2V" ] || { [ -f "$M2VSRC/Cargo.toml" ] && command -v cargo >/dev/null && (cd "$M2VSRC" && cargo build --release -p metal2vulkan) >&2; } || true
+	M2V="$M2V" METALLIB="$DEST/System/Library/Frameworks/QuartzCore.framework/Versions/A/Resources/default.metallib" sh "$H/glass-shaders.sh" "$DEST" || GLASS=failed
+fi
 echo "$(find "$DEST/System/Library" -type f | wc -l | tr -d ' ') files, $(du -sh "$DEST/System/Library" | cut -f1)"
 if [ -n "$IMAGE" ]; then
 	mcopy -s -o -i "$IMAGE" "$DEST/System" ::/
 	[ -d "$DEST/usr" ] && mcopy -s -o -i "$IMAGE" "$DEST/usr" ::/
 	echo "copied into $IMAGE"
 fi
+if [ "$GLASS" != ok ]; then echo "ERROR: no Liquid Glass shader (glass-shaders.sh failed: it needs metal2vulkan built and spirv-cross); GLASS_SHADERS=0 to accept a disk without it" >&2; exit 1; fi
