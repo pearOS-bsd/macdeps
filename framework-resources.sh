@@ -19,6 +19,8 @@
 #   QuickLook   quicklookd.app (the daemon behind QuickLook.framework; also copied to QuickLook.framework/Resources), QuickLookThumbnailing's Support/com.apple.quicklook.ThumbnailsAgent, QuickLookUI's Resources/QuickLookUIHelper.app: the programs of
 #               the launchd jobs of d/darwin/quicklook (executables that are not in the dyld cache; 1 MB)
 #   Security    Resources/{mdsDirectory.db,mdsObject.db,*.mds,*.mdsinfo,*.plist}  the MDS data that securityd (the file keychain daemon of github.com/pearOS-bsd/Security) installs into /private/var/db/mds
+#   Security    PlugIns/csparser.bundle        the parser of code requirements, loaded from the framework's bundle: without it SecRequirementCreateWithString answers -50 in
+#               every program (securityd aborts on its first new item)
 #   libobjc     /usr/lib/libobjc-trampolines.dylib (dlopened by libobjc, not in the cache; iso's wsbsd_macdeps puts it in /usr/lib)
 #   SFSymbols   CoreGlyphs.bundle and CoreGlyphsPrivate.bundle (the SF Symbols: NSImage imageWithSystemSymbolName:, CoreUI's vector glyphs; the menu-bar items of ControlCenter are symbols;
 #               the Mac has /System/Library/CoreServices/CoreGlyphs*.bundle as links to them, iso's wsbsd_macdeps makes the same links)
@@ -90,6 +92,8 @@ cd / && {
 	# them the file keychains have no CSP / DL module list), version.plist and Info.plist, FDEPrefs.plist, TimeStampingPrefs.plist, SFAnalytics.plist, SecDebugErrorMessages.strings (the top level of
 	# Versions/A/Resources only, 0.2 MB).  The keychain daemons of pearOS (github.com/pearOS-bsd/Security: securityd, secd) run against Apple's Security.framework of the cache
 	[ -d $F/Security.framework/Versions/A/Resources ] && find $F/Security.framework/Versions/A/Resources -maxdepth 1 -type f
+	# Security: the requirement parser (csparser.bundle, not in the dyld cache; 0.4 MB)
+	[ -d $F/Security.framework/Versions/A/PlugIns/csparser.bundle ] && find $F/Security.framework/Versions/A/PlugIns/csparser.bundle -type f ! -path "*/_CodeSignature/*"
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
@@ -117,6 +121,9 @@ for fw in "$DEST/System/Library/Frameworks/WebKit.framework" "$DEST/System/Libra
 		[ -d "$fw/Versions/A/$d" ] && mkdir -p "$fw/$d" && cp -R "$fw/Versions/A/$d/." "$fw/$d/"
 	done
 done
+# Security: the same for PlugIns/ (CFBundle finds csparser.bundle at the top of the framework)
+SE="$DEST/System/Library/Frameworks/Security.framework"
+if [ -d "$SE/Versions/A/PlugIns" ]; then mkdir -p "$SE/PlugIns" && cp -R "$SE/Versions/A/PlugIns/." "$SE/PlugIns/"; fi
 # QuickLookThumbnailing: the job's program is at Support/ (the Mac has it as a link to Versions/A/Support; the cache disk has no links)
 QT="$DEST/System/Library/Frameworks/QuickLookThumbnailing.framework"
 if [ -d "$QT/Versions/A/Support" ]; then mkdir -p "$QT/Support" && cp -R "$QT/Versions/A/Support/." "$QT/Support/"; fi
