@@ -6,6 +6,8 @@
 #                                              the first responder change raises "Could not load nib for text ruler accessory view" (NSBundle looks at AppKit.framework/Resources, which iso's wsbsd_macdeps fills from here) and the program dies in class_createInstance
 #   AppKit      Resources/*.car + Info.plist   NSImage imageNamed: of AppKit's own images (NSScrollPocketAdditionalDimming: every titled window
 #                                              of macOS 26 builds its scroll pocket from it and Swift traps on nil: SIGILL in -[NSWindow init...])
+#   AppKit      Resources/StandardKeyBinding.dict  the key bindings (without it Escape types a character instead of cancelling a window)
+#   SecurityInterface  the nibs, loctables and images of the password strength meter and the Password Assistant (SecurityAgent's new-password windows)
 #   SwiftUI     Assets.car, mac-materials.json, *.loctable, *.materialrecipe, Info.plist
 #   DesignLibrary  Assets.car (the images of AppKit's Aquaduck controls, which are SwiftUI views of DesignLibrary: chevron.pulldown and chevron.popup of every pop-up button (without
 #               them the pop-up has no chevron and is 14 pt too narrow: the toolbar's view switcher and Group By), WindowControls/* (the glyphs of the traffic lights)); Info.plist
@@ -42,6 +44,10 @@ cd / && {
 	for n in NSTextRulerAccessory NSTextRulerOptions NSRulerViewAccessibilityPanel Ruler; do f=$F/AppKit.framework/Versions/C/Resources/$n.loctable; [ -f "$f" ] && echo "$f"; done
 	# the loctable of every nib we bring (the texts of the panels' labels: without NSAlertPanel.loctable the alert's buttons and the Quit label read as the keys)
 	for nb in $F/AppKit.framework/Versions/C/Resources/Base.lproj/*.nib $F/AppKit.framework/Versions/C/Resources/*.nib; do [ -f "$nb" ] || continue; l=$F/AppKit.framework/Versions/C/Resources/$(basename "$nb" .nib).loctable; [ -f "$l" ] && echo "$l"; done
+	f=$F/AppKit.framework/Versions/C/Resources/StandardKeyBinding.dict; [ -f "$f" ] && echo "$f"
+	# SecurityInterface: the Resources directory without the other languages' *.lproj (1.4 MB)
+	I=$F/SecurityInterface.framework/Versions/A/Resources
+	[ -d $I ] && { find $I -maxdepth 1 -type f; [ -d $I/Base.lproj ] && find $I/Base.lproj -type f; }
 	# Automator.framework's resources (Assets.car, the nibs of Base.lproj, tiffs, pdfs, the loctables of its views, Info.plist: 7 MB; the two AddressBook predicate loctables, 0.7 MB, and the other
 	# languages are left out): AMWorkflowView's drawRect: builds an attributes dictionary from an image it loads from here and raises "attempt to insert nil object" without it; an exception in a
 	# draw cycle ends the program (Automator showed its window and died 6 s later with abort() in -[NSException hashString])
