@@ -28,6 +28,7 @@
 #   System/Library/Components/CoreAudio.component, AudioCodecs.component   whole (about 56 MB): their programs are on disk, not in the dyld cache.  The mixers and converters are in the first
 #                                                                  (without it afplay waits for ever in silence), AAC, MP3 and the other codecs in the second ('fmt?' without it)
 #   System/Library/Frameworks/AudioToolbox.framework/AudioComponentRegistrar   the Mac's registrar (launchd job of d/darwin/coreaudiod): without it AudioQueue and AVAudioPlayer do not start
+#   System/Library/LinguisticData/Latn, Cyrl                      the dictionaries AppKit's spell checker identifies languages with (0.3 MB)
 #   System/Library/Sounds                                          the alert sounds (NSSound by name, NSBeep)
 #   System/Library/LoginPlugins/BezelServices.loginPlugin/Contents/Resources/volume.aiff   the sound of the volume keys (d/darwin/bezelservices)
 #   usr/bin/mdfind, mdls, mdutil, mdimport                          Spotlight's command line tools (x86_64 slices); the server is ours (github.com/pearOS-bsd/d darwin/mds)
@@ -65,6 +66,8 @@ $MAC 'cd /System/Library && tar cf - --exclude MacOS --exclude _CodeSignature Co
 $MAC 'lipo -thin x86_64 /usr/libexec/pboard -output /tmp/pboard.x86_64 && cat /tmp/pboard.x86_64 && rm -f /tmp/pboard.x86_64' > "$DEST/pboard" && chmod 755 "$DEST/pboard"
 # audio: the components' property lists, the registrar, the alert sounds and the system sound daemon
 $MAC 'cd /System/Library && { find Components \( -name Info.plist -o -name version.plist -o -name "*.rsrc" -o -name "*.loctable" \) -type f; find Components/CoreAudio.component Components/AudioCodecs.component Components/AppleScript.component Components/JavaScript.component -type f ! -path "*/_CodeSignature/*" ! -name Info.plist ! -name version.plist ! -name "*.rsrc" ! -name "*.loctable"; echo Frameworks/AudioToolbox.framework/AudioComponentRegistrar; find Sounds -type f; echo LoginPlugins/BezelServices.loginPlugin/Contents/Resources/volume.aiff; } | tar cf - -T -' | tar xf - -C "$DEST/System/Library"
+# the spell checker's script dictionaries: AppKit reads them as soon as the word tokenizer gives words, and throws (the program dies) when they are missing
+$MAC 'cd /System/Library && tar cf - LinguisticData/Latn LinguisticData/Cyrl' | tar xf - -C "$DEST/System/Library"
 # Spotlight's command line tools (the image has /usr/bin/mdfind ... as links to these; our mds answers them)
 mkdir -p "$DEST/usr/bin"; for t in mdfind mdls mdutil mdimport; do $MAC "lipo -thin x86_64 /usr/bin/$t -output /tmp/$t.x86_64 && cat /tmp/$t.x86_64 && rm -f /tmp/$t.x86_64" > "$DEST/usr/bin/$t" && chmod 755 "$DEST/usr/bin/$t"; done
 mkdir -p "$DEST/usr/sbin"; $MAC 'cat /usr/sbin/systemsoundserverd' > "$DEST/usr/sbin/systemsoundserverd" && chmod 755 "$DEST/usr/sbin/systemsoundserverd"
