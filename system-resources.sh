@@ -38,7 +38,8 @@ set -e
 DEST="${1:?destination directory}"; IMAGE="$2"
 MAC="ssh -i $HOME/fbsd-vm/id_ed25519 -p 2229 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -q alex@localhost"
 mkdir -p "$DEST/System/Library"
-$MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Keyboard Layouts" CoreServices/SystemAppearance.bundle CoreServices/CoreTypes.bundle CoreServices/com.apple.NSServicesRestrictions.plist Spotlight' | tar xf - -C "$DEST/System/Library"
+# Sandbox/Profiles: a program that names its profile (sandbox_init: pboard) exits when the file is not there
+$MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Keyboard Layouts" CoreServices/SystemAppearance.bundle CoreServices/CoreTypes.bundle CoreServices/com.apple.NSServicesRestrictions.plist Spotlight Sandbox/Profiles' | tar xf - -C "$DEST/System/Library"
 $MAC 'cd /System/Library && find Services \( -name Info.plist -o -name ServicesMenu.strings \) -type f -print0 | xargs -0 tar cf -' | tar xf - -C "$DEST/System/Library" 2>/dev/null
 # the system trust store of the Mac (trustd's anchors and Valid snapshot; the image has the open 158 roots)
 mkdir -p "$DEST/System/Library/Security"
