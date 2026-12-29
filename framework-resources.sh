@@ -19,6 +19,7 @@
 #   QuickLookUI XPCServices/QuickLookUIService.xpc and PlugIns/*.qldisplay: the panel's remote UI (executables that are not in the dyld cache; 1.8 MB)
 #   ViewBridge  XPCServices/ViewBridgeAuxiliary.xpc (the broker through which a view service and its host find each other: QuickLookUIService, the open and save panel service, text-input services)
 #   Hydra       the framework binary (not in the dyld cache: Preview needs it), XPCServices/HydraRenderingService.xpc, Resources
+#   AnnotationKit  Resources (the nibs, loctables and Assets.car of the markup tools: Preview dies without them)
 #   QuickLook   quicklookd.app (the daemon behind QuickLook.framework; also copied to QuickLook.framework/Resources), QuickLookThumbnailing's Support/com.apple.quicklook.ThumbnailsAgent, QuickLookUI's Resources/QuickLookUIHelper.app: the programs of
 #               the launchd jobs of d/darwin/quicklook (executables that are not in the dyld cache; 1 MB)
 #   Security    Resources/{mdsDirectory.db,mdsObject.db,*.mds,*.mdsinfo,*.plist}  the MDS data that securityd (the file keychain daemon of github.com/pearOS-bsd/Security) installs into /private/var/db/mds
@@ -79,6 +80,9 @@ cd / && {
 	# Hydra.framework (Preview links it): unlike other frameworks its code is a file on disk, not in the dyld cache, so the app does not start without it; with it come its rendering
 	# XPC service and resources (the two Quick Look extensions of Plugins/ are not needed to open Preview)
 	Y=$P/Hydra.framework/Versions/C; [ -d $Y ] && { [ -f $Y/Hydra ] && echo $Y/Hydra; find $Y/XPCServices $Y/Resources -type f ! -path "*/_CodeSignature/*"; }
+	# AnnotationKit (Preview's and Quick Look's markup): its view controllers load their nibs from the framework's Resources; without them -[NSViewController view] raises "could not load the
+	# nib 'AKTextAttributesViewController'" while Preview opens a document, and Preview dies (2 MB)
+	A=$P/AnnotationKit.framework/Versions/A/Resources; [ -d $A ] && find $A -type f ! -path "*/_CodeSignature/*"
 	# the view-service broker and the programs of the Quick Look jobs (their plists are in github.com/pearOS-bsd/d, darwin/viewbridge and darwin/quicklook): executables and Info.plists only
 	V=$P/ViewBridge.framework/Versions/A; [ -d $V/XPCServices ] && find $V/XPCServices -type f ! -path "*/_CodeSignature/*" ! -name "*.strings" ! -name "*.loctable"
 	for a in $F/QuickLook.framework/Versions/A/Resources/quicklookd.app $Q/Resources/QuickLookUIHelper.app; do
@@ -119,10 +123,10 @@ if [ -d "$QL/Versions/A/PlugIns" ]; then
 	# the helper app of the launchd job com.apple.quicklook.ui.helper: its path has the Quartz.framework/Frameworks link in it (the image makes that link to Versions/A/Frameworks at boot)
 	[ -d "$QL/Versions/A/Resources/QuickLookUIHelper.app" ] && for d in "$QL" "$QQ"; do cp -R "$QL/Versions/A/Resources/QuickLookUIHelper.app" "$d/Resources/"; done
 fi
-# WebKit, WebCore, ShareKit: the cache disk has no links, so Resources/ and XPCServices/ at the top of the framework are real copies (the Mac has links to Versions/Current/...).  WebKit's XPC service entry
+# WebKit, WebCore, ShareKit, AnnotationKit: the cache disk has no links, so Resources/ and XPCServices/ at the top of the framework are real copies (the Mac has links to Versions/Current/...).  WebKit's XPC service entry
 # point does CFBundleCreate(file:///System/Library/Frameworks/WebKit.framework) and CFBundleGetFunctionPointerForName on it (without Resources/Info.plist: CFGetTypeID(NULL), SIGSEGV in every service); the
 # Networking process does CFBundleCreate(file:///System/Library/Frameworks/WebKit.framework/XPCServices/com.apple.WebKit.WebContent.xpc) and CFBundleGetInfoDictionary on it; WebCore's localized strings are looked up in WebCore.framework/Resources
-for fw in "$DEST/System/Library/Frameworks/WebKit.framework" "$DEST/System/Library/Frameworks/WebKit.framework/Versions/A/Frameworks/WebCore.framework" "$DEST/System/Library/PrivateFrameworks/ShareKit.framework"; do
+for fw in "$DEST/System/Library/Frameworks/WebKit.framework" "$DEST/System/Library/Frameworks/WebKit.framework/Versions/A/Frameworks/WebCore.framework" "$DEST/System/Library/PrivateFrameworks/ShareKit.framework" "$DEST/System/Library/PrivateFrameworks/AnnotationKit.framework"; do
 	for d in Resources XPCServices; do
 		[ -d "$fw/Versions/A/$d" ] && mkdir -p "$fw/$d" && cp -R "$fw/Versions/A/$d/." "$fw/$d/"
 	done
