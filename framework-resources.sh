@@ -18,6 +18,7 @@
 #               NSDraggingSession, opens it: -[NSView beginDraggingSessionWithItems:...] killed the Finder with SIGILL in abort()), HIToolbox.rsrc, the loctables, English.lproj, the TIS plists
 #   QuickLookUI XPCServices/QuickLookUIService.xpc and PlugIns/*.qldisplay: the panel's remote UI (executables that are not in the dyld cache; 1.8 MB)
 #   ViewBridge  XPCServices/ViewBridgeAuxiliary.xpc (the broker through which a view service and its host find each other: QuickLookUIService, the open and save panel service, text-input services)
+#   Hydra       the framework binary (not in the dyld cache: Preview needs it), XPCServices/HydraRenderingService.xpc, Resources
 #   QuickLook   quicklookd.app (the daemon behind QuickLook.framework; also copied to QuickLook.framework/Resources), QuickLookThumbnailing's Support/com.apple.quicklook.ThumbnailsAgent, QuickLookUI's Resources/QuickLookUIHelper.app: the programs of
 #               the launchd jobs of d/darwin/quicklook (executables that are not in the dyld cache; 1 MB)
 #   Security    Resources/{mdsDirectory.db,mdsObject.db,*.mds,*.mdsinfo,*.plist}  the MDS data that securityd (the file keychain daemon of github.com/pearOS-bsd/Security) installs into /private/var/db/mds
@@ -75,6 +76,9 @@ cd / && {
 	Q=$F/QuickLookUI.framework/Versions/A; [ -d $Q/XPCServices ] && find $Q/XPCServices $Q/PlugIns -type f ! -path "*/_CodeSignature/*" ! -name "*.strings" ! -name "*.nib"
 	# the framework's own resources: Assets.car holds the images of the panel's buttons (the close and full screen buttons are drawn from it: without it the toolbar shows the words "Button Button"), the loctables the panel's texts
 	for f in $Q/Resources/Assets.car $Q/Resources/*.loctable $Q/Resources/*.css $Q/Resources/QuickLookUI.plist $Q/Resources/version.plist; do [ -f "$f" ] && echo "$f"; done
+	# Hydra.framework (Preview links it): unlike other frameworks its code is a file on disk, not in the dyld cache, so the app does not start without it; with it come its rendering
+	# XPC service and resources (the two Quick Look extensions of Plugins/ are not needed to open Preview)
+	Y=$P/Hydra.framework/Versions/C; [ -d $Y ] && { [ -f $Y/Hydra ] && echo $Y/Hydra; find $Y/XPCServices $Y/Resources -type f ! -path "*/_CodeSignature/*"; }
 	# the view-service broker and the programs of the Quick Look jobs (their plists are in github.com/pearOS-bsd/d, darwin/viewbridge and darwin/quicklook): executables and Info.plists only
 	V=$P/ViewBridge.framework/Versions/A; [ -d $V/XPCServices ] && find $V/XPCServices -type f ! -path "*/_CodeSignature/*" ! -name "*.strings" ! -name "*.loctable"
 	for a in $F/QuickLook.framework/Versions/A/Resources/quicklookd.app $Q/Resources/QuickLookUIHelper.app; do
@@ -129,6 +133,9 @@ if [ -d "$QT/Versions/A/Support" ]; then mkdir -p "$QT/Support" && cp -R "$QT/Ve
 # quicklookd.app: the job com.apple.quicklook runs it from QuickLook.framework/Resources (a link to Versions/A/Resources on the Mac), so the cache disk needs a real copy there too
 QD="$DEST/System/Library/Frameworks/QuickLook.framework"
 if [ -d "$QD/Versions/A/Resources/quicklookd.app" ]; then mkdir -p "$QD/Resources" && cp -R "$QD/Versions/A/Resources/quicklookd.app" "$QD/Resources/"; fi
+# Hydra: the cache disk has no links, so Resources/ and XPCServices/ at the top of the framework are real copies
+HY="$DEST/System/Library/PrivateFrameworks/Hydra.framework"
+for d in Resources XPCServices; do [ -d "$HY/Versions/C/$d" ] && mkdir -p "$HY/$d" && cp -R "$HY/Versions/C/$d/." "$HY/$d/"; done
 # every program that a Quick Look / ViewBridge job names must be on the disk: a job whose program is missing is not loaded by the launchd of d (and Space then finds no panel service)
 for p in System/Library/PrivateFrameworks/ViewBridge.framework/Versions/A/XPCServices/ViewBridgeAuxiliary.xpc/Contents/MacOS/ViewBridgeAuxiliary \
 	System/Library/Frameworks/QuickLookUI.framework/Versions/A/XPCServices/QuickLookUIService.xpc/Contents/MacOS/QuickLookUIService \
