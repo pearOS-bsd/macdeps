@@ -83,6 +83,10 @@ cd / && {
 	# AnnotationKit (Preview's and Quick Look's markup): its view controllers load their nibs from the framework's Resources; without them -[NSViewController view] raises "could not load the
 	# nib 'AKTextAttributesViewController'" while Preview opens a document, and Preview dies (2 MB)
 	A=$P/AnnotationKit.framework/Versions/A/Resources; [ -d $A ] && find $A -type f ! -path "*/_CodeSignature/*"
+	# Contacts' frameworks: the Core Data models (.momd) and tables in their Resources; without them Contacts.app raises "Could not locate data model" at launch (it still needs contactsd after that)
+	for fw in $F/Contacts.framework $F/AddressBook.framework $F/ContactsUI.framework $P/AddressBookCore.framework $P/ContactsPersistence.framework $P/ContactsFoundation.framework $P/ContactsUICore.framework; do
+		d=$fw/Versions/A/Resources; [ -d $d ] && find $d -type f ! -path "*/_CodeSignature/*"
+	done
 	# the view-service broker and the programs of the Quick Look jobs (their plists are in github.com/pearOS-bsd/d, darwin/viewbridge and darwin/quicklook): executables and Info.plists only
 	V=$P/ViewBridge.framework/Versions/A; [ -d $V/XPCServices ] && find $V/XPCServices -type f ! -path "*/_CodeSignature/*" ! -name "*.strings" ! -name "*.loctable"
 	for a in $F/QuickLook.framework/Versions/A/Resources/quicklookd.app $Q/Resources/QuickLookUIHelper.app; do
@@ -130,6 +134,11 @@ for fw in "$DEST/System/Library/Frameworks/WebKit.framework" "$DEST/System/Libra
 	for d in Resources XPCServices; do
 		[ -d "$fw/Versions/A/$d" ] && mkdir -p "$fw/$d" && cp -R "$fw/Versions/A/$d/." "$fw/$d/"
 	done
+done
+# Contacts' frameworks: the cache disk has no links, so Resources/ at the top of each is a real copy
+for n in Frameworks/Contacts Frameworks/AddressBook Frameworks/ContactsUI PrivateFrameworks/AddressBookCore PrivateFrameworks/ContactsPersistence PrivateFrameworks/ContactsFoundation PrivateFrameworks/ContactsUICore; do
+	fw="$DEST/System/Library/$n.framework"
+	if [ -d "$fw/Versions/A/Resources" ]; then mkdir -p "$fw/Resources" && cp -R "$fw/Versions/A/Resources/." "$fw/Resources/"; fi
 done
 # QuickLookThumbnailing: the job's program is at Support/ (the Mac has it as a link to Versions/A/Support; the cache disk has no links)
 QT="$DEST/System/Library/Frameworks/QuickLookThumbnailing.framework"
