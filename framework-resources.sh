@@ -108,6 +108,11 @@ cd / && {
 	# them the file keychains have no CSP / DL module list), version.plist and Info.plist, FDEPrefs.plist, TimeStampingPrefs.plist, SFAnalytics.plist, SecDebugErrorMessages.strings (the top level of
 	# Versions/A/Resources only, 0.2 MB).  The keychain daemons of pearOS (github.com/pearOS-bsd/Security: securityd, secd) run against Apple's Security.framework of the cache
 	[ -d $F/Security.framework/Versions/A/Resources ] && find $F/Security.framework/Versions/A/Resources -maxdepth 1 -type f
+	# the Address Book family (Contacts): ContactsPersistence holds the Core Data model of the store (without it +[ABAddressBook sharedAddressBook] raises "Could not locate data model"), the
+	# others hold the localized strings (without them -[NSMenuItem initWithTitle:...] gets nil in Contacts' main nib); 5 MB
+	for d in $P/AddressBookCore.framework $P/ContactsFoundation.framework $P/ContactsUICore.framework $P/ContactsPersistence.framework $F/AddressBook.framework $F/ContactsUI.framework; do
+		[ -d $d/Versions/A/Resources ] && find $d/Versions/A/Resources -type f ! -path "*/_CodeSignature/*"
+	done
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
@@ -130,7 +135,9 @@ fi
 # WebKit, WebCore, ShareKit, AnnotationKit: the cache disk has no links, so Resources/ and XPCServices/ at the top of the framework are real copies (the Mac has links to Versions/Current/...).  WebKit's XPC service entry
 # point does CFBundleCreate(file:///System/Library/Frameworks/WebKit.framework) and CFBundleGetFunctionPointerForName on it (without Resources/Info.plist: CFGetTypeID(NULL), SIGSEGV in every service); the
 # Networking process does CFBundleCreate(file:///System/Library/Frameworks/WebKit.framework/XPCServices/com.apple.WebKit.WebContent.xpc) and CFBundleGetInfoDictionary on it; WebCore's localized strings are looked up in WebCore.framework/Resources
-for fw in "$DEST/System/Library/Frameworks/WebKit.framework" "$DEST/System/Library/Frameworks/WebKit.framework/Versions/A/Frameworks/WebCore.framework" "$DEST/System/Library/PrivateFrameworks/ShareKit.framework" "$DEST/System/Library/PrivateFrameworks/AnnotationKit.framework"; do
+for fw in "$DEST/System/Library/Frameworks/WebKit.framework" "$DEST/System/Library/Frameworks/WebKit.framework/Versions/A/Frameworks/WebCore.framework" "$DEST/System/Library/PrivateFrameworks/ShareKit.framework" "$DEST/System/Library/PrivateFrameworks/AnnotationKit.framework" \
+	"$DEST/System/Library/PrivateFrameworks/AddressBookCore.framework" "$DEST/System/Library/PrivateFrameworks/ContactsFoundation.framework" "$DEST/System/Library/PrivateFrameworks/ContactsUICore.framework" \
+	"$DEST/System/Library/PrivateFrameworks/ContactsPersistence.framework" "$DEST/System/Library/Frameworks/AddressBook.framework" "$DEST/System/Library/Frameworks/ContactsUI.framework"; do
 	for d in Resources XPCServices; do
 		[ -d "$fw/Versions/A/$d" ] && mkdir -p "$fw/$d" && cp -R "$fw/Versions/A/$d/." "$fw/$d/"
 	done
