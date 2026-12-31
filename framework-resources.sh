@@ -118,6 +118,14 @@ cd / && {
 		$P/Mail.framework $P/MailCore.framework $P/MailUI.framework $P/MailSupport.framework $P/MailService.framework $P/Email.framework $P/EmailCore.framework $P/EmailDaemon.framework $P/PersonaUI.framework; do
 		[ -d $d/Versions/A/Resources ] && find $d/Versions/A/Resources -type f ! -path "*/_CodeSignature/*"
 	done
+	# Mail's daemons and accounts (the jobs are in github.com/pearOS-bsd/d, darwin/mail): maild, accountsd with the Core Data model of the accounts store (AccountsDaemon's accounts.momd:
+	# without it accountsd dies) and the XPC service AccountsUISupportService ("XPC service is not properly installed" in Mail); their Resources are in the loop below
+	[ -f $P/EmailDaemon.framework/Versions/A/maild ] && echo $P/EmailDaemon.framework/Versions/A/maild
+	[ -f $F/Accounts.framework/Versions/A/Support/accountsd ] && echo $F/Accounts.framework/Versions/A/Support/accountsd
+	for d in $F/Accounts.framework/Versions/A/Resources $P/AccountsDaemon.framework/Versions/A/Resources $P/AccountsDaemon.framework/Versions/A/XPCServices \
+		$P/AccountsUISupport.framework/Versions/A/Resources $P/AccountsUISupport.framework/Versions/A/XPCServices; do
+		[ -d $d ] && find $d -type f ! -path "*/_CodeSignature/*"
+	done
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
@@ -144,7 +152,8 @@ for fw in "$DEST/System/Library/Frameworks/WebKit.framework" "$DEST/System/Libra
 	"$DEST/System/Library/PrivateFrameworks/AddressBookCore.framework" "$DEST/System/Library/PrivateFrameworks/ContactsFoundation.framework" "$DEST/System/Library/PrivateFrameworks/ContactsUICore.framework" \
 	"$DEST/System/Library/PrivateFrameworks/ContactsPersistence.framework" "$DEST/System/Library/Frameworks/AddressBook.framework" "$DEST/System/Library/Frameworks/ContactsUI.framework" \
 	"$DEST/System/Library/PrivateFrameworks/Mail.framework" "$DEST/System/Library/PrivateFrameworks/MailCore.framework" "$DEST/System/Library/PrivateFrameworks/MailUI.framework" "$DEST/System/Library/PrivateFrameworks/MailSupport.framework" \
-	"$DEST/System/Library/PrivateFrameworks/MailService.framework" "$DEST/System/Library/PrivateFrameworks/Email.framework" "$DEST/System/Library/PrivateFrameworks/EmailCore.framework" "$DEST/System/Library/PrivateFrameworks/EmailDaemon.framework" "$DEST/System/Library/PrivateFrameworks/PersonaUI.framework"; do
+	"$DEST/System/Library/PrivateFrameworks/MailService.framework" "$DEST/System/Library/PrivateFrameworks/Email.framework" "$DEST/System/Library/PrivateFrameworks/EmailCore.framework" "$DEST/System/Library/PrivateFrameworks/EmailDaemon.framework" "$DEST/System/Library/PrivateFrameworks/PersonaUI.framework" \
+	"$DEST/System/Library/Frameworks/Accounts.framework" "$DEST/System/Library/PrivateFrameworks/AccountsDaemon.framework" "$DEST/System/Library/PrivateFrameworks/AccountsUISupport.framework"; do
 	for d in Resources XPCServices; do
 		[ -d "$fw/Versions/A/$d" ] && mkdir -p "$fw/$d" && cp -R "$fw/Versions/A/$d/." "$fw/$d/"
 	done
