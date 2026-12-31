@@ -110,7 +110,8 @@ cd / && {
 	[ -d $F/Security.framework/Versions/A/Resources ] && find $F/Security.framework/Versions/A/Resources -maxdepth 1 -type f
 	# the Address Book family (Contacts): ContactsPersistence holds the Core Data model of the store (without it +[ABAddressBook sharedAddressBook] raises "Could not locate data model"), the
 	# others hold the localized strings (without them -[NSMenuItem initWithTitle:...] gets nil in Contacts' main nib); 5 MB
-	for d in $P/AddressBookCore.framework $P/ContactsFoundation.framework $P/ContactsUICore.framework $P/ContactsPersistence.framework $F/AddressBook.framework $F/ContactsUI.framework; do
+	for d in $P/AddressBookCore.framework $P/ContactsFoundation.framework $P/ContactsUICore.framework $P/ContactsPersistence.framework $F/AddressBook.framework $F/ContactsUI.framework \
+		$P/Mail.framework $P/MailCore.framework $P/MailUI.framework $P/MailSupport.framework $P/MailService.framework $P/Email.framework $P/EmailCore.framework $P/EmailDaemon.framework; do
 		[ -d $d/Versions/A/Resources ] && find $d/Versions/A/Resources -type f ! -path "*/_CodeSignature/*"
 	done
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
@@ -137,7 +138,9 @@ fi
 # Networking process does CFBundleCreate(file:///System/Library/Frameworks/WebKit.framework/XPCServices/com.apple.WebKit.WebContent.xpc) and CFBundleGetInfoDictionary on it; WebCore's localized strings are looked up in WebCore.framework/Resources
 for fw in "$DEST/System/Library/Frameworks/WebKit.framework" "$DEST/System/Library/Frameworks/WebKit.framework/Versions/A/Frameworks/WebCore.framework" "$DEST/System/Library/PrivateFrameworks/ShareKit.framework" "$DEST/System/Library/PrivateFrameworks/AnnotationKit.framework" \
 	"$DEST/System/Library/PrivateFrameworks/AddressBookCore.framework" "$DEST/System/Library/PrivateFrameworks/ContactsFoundation.framework" "$DEST/System/Library/PrivateFrameworks/ContactsUICore.framework" \
-	"$DEST/System/Library/PrivateFrameworks/ContactsPersistence.framework" "$DEST/System/Library/Frameworks/AddressBook.framework" "$DEST/System/Library/Frameworks/ContactsUI.framework"; do
+	"$DEST/System/Library/PrivateFrameworks/ContactsPersistence.framework" "$DEST/System/Library/Frameworks/AddressBook.framework" "$DEST/System/Library/Frameworks/ContactsUI.framework" \
+	"$DEST/System/Library/PrivateFrameworks/Mail.framework" "$DEST/System/Library/PrivateFrameworks/MailCore.framework" "$DEST/System/Library/PrivateFrameworks/MailUI.framework" "$DEST/System/Library/PrivateFrameworks/MailSupport.framework" \
+	"$DEST/System/Library/PrivateFrameworks/MailService.framework" "$DEST/System/Library/PrivateFrameworks/Email.framework" "$DEST/System/Library/PrivateFrameworks/EmailCore.framework" "$DEST/System/Library/PrivateFrameworks/EmailDaemon.framework"; do
 	for d in Resources XPCServices; do
 		[ -d "$fw/Versions/A/$d" ] && mkdir -p "$fw/$d" && cp -R "$fw/Versions/A/$d/." "$fw/$d/"
 	done
