@@ -45,6 +45,8 @@ mkdir -p "$DEST/System/Library"
 # Sandbox/Profiles: a program that names its profile (sandbox_init: pboard) exits when the file is not there
 $MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Keyboard Layouts" CoreServices/SystemAppearance.bundle CoreServices/CoreTypes.bundle CoreServices/com.apple.NSServicesRestrictions.plist Spotlight Sandbox/Profiles' | tar xf - -C "$DEST/System/Library"
 $MAC 'cd /System/Library && find Services \( -name Info.plist -o -name ServicesMenu.strings \) -type f -print0 | xargs -0 tar cf -' | tar xf - -C "$DEST/System/Library" 2>/dev/null
+# the source plug-ins of the Address Book (Contacts, contactsd and AddressBookManager load them; 1.2 MB, executables)
+$MAC 'cd /System/Library && tar cf - --exclude _CodeSignature "Address Book Plug-Ins"' | tar xf - -C "$DEST/System/Library"
 # the system trust store of the Mac (trustd's anchors and Valid snapshot; the image has the open 158 roots)
 mkdir -p "$DEST/System/Library/Security"
 $MAC 'cd /System/Library/Security && tar cf - Certificates.bundle/Contents/Resources' 2>/dev/null | tar xf - -C "$DEST/System/Library/Security" 2>/dev/null

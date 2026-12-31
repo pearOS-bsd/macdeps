@@ -108,10 +108,14 @@ cd / && {
 	# them the file keychains have no CSP / DL module list), version.plist and Info.plist, FDEPrefs.plist, TimeStampingPrefs.plist, SFAnalytics.plist, SecDebugErrorMessages.strings (the top level of
 	# Versions/A/Resources only, 0.2 MB).  The keychain daemons of pearOS (github.com/pearOS-bsd/Security: securityd, secd) run against Apple's Security.framework of the cache
 	[ -d $F/Security.framework/Versions/A/Resources ] && find $F/Security.framework/Versions/A/Resources -maxdepth 1 -type f
+	# Contacts' daemons, not in the dyld cache (the jobs are in github.com/pearOS-bsd/d, darwin/contacts): contactsd (without it Core Data cannot reach the store: +[ABPerson builtInLabels] is nil and
+	# Contacts dies) and AddressBookManager (com.apple.AddressBook.abd); PersonaUI's Assets.car is the plate of the monogram (without it "New Contact" raises on a nil image).  PersonaUI is in the loop below
+	[ -f $F/Contacts.framework/Support/contactsd ] && echo $F/Contacts.framework/Support/contactsd
+	M=$F/AddressBook.framework/Versions/A/Helpers/AddressBookManager.app; [ -d $M ] && find $M -type f ! -path "*/_CodeSignature/*"
 	# the Address Book family (Contacts): ContactsPersistence holds the Core Data model of the store (without it +[ABAddressBook sharedAddressBook] raises "Could not locate data model"), the
 	# others hold the localized strings (without them -[NSMenuItem initWithTitle:...] gets nil in Contacts' main nib); 5 MB
 	for d in $P/AddressBookCore.framework $P/ContactsFoundation.framework $P/ContactsUICore.framework $P/ContactsPersistence.framework $F/AddressBook.framework $F/ContactsUI.framework \
-		$P/Mail.framework $P/MailCore.framework $P/MailUI.framework $P/MailSupport.framework $P/MailService.framework $P/Email.framework $P/EmailCore.framework $P/EmailDaemon.framework; do
+		$P/Mail.framework $P/MailCore.framework $P/MailUI.framework $P/MailSupport.framework $P/MailService.framework $P/Email.framework $P/EmailCore.framework $P/EmailDaemon.framework $P/PersonaUI.framework; do
 		[ -d $d/Versions/A/Resources ] && find $d/Versions/A/Resources -type f ! -path "*/_CodeSignature/*"
 	done
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
@@ -140,7 +144,7 @@ for fw in "$DEST/System/Library/Frameworks/WebKit.framework" "$DEST/System/Libra
 	"$DEST/System/Library/PrivateFrameworks/AddressBookCore.framework" "$DEST/System/Library/PrivateFrameworks/ContactsFoundation.framework" "$DEST/System/Library/PrivateFrameworks/ContactsUICore.framework" \
 	"$DEST/System/Library/PrivateFrameworks/ContactsPersistence.framework" "$DEST/System/Library/Frameworks/AddressBook.framework" "$DEST/System/Library/Frameworks/ContactsUI.framework" \
 	"$DEST/System/Library/PrivateFrameworks/Mail.framework" "$DEST/System/Library/PrivateFrameworks/MailCore.framework" "$DEST/System/Library/PrivateFrameworks/MailUI.framework" "$DEST/System/Library/PrivateFrameworks/MailSupport.framework" \
-	"$DEST/System/Library/PrivateFrameworks/MailService.framework" "$DEST/System/Library/PrivateFrameworks/Email.framework" "$DEST/System/Library/PrivateFrameworks/EmailCore.framework" "$DEST/System/Library/PrivateFrameworks/EmailDaemon.framework"; do
+	"$DEST/System/Library/PrivateFrameworks/MailService.framework" "$DEST/System/Library/PrivateFrameworks/Email.framework" "$DEST/System/Library/PrivateFrameworks/EmailCore.framework" "$DEST/System/Library/PrivateFrameworks/EmailDaemon.framework" "$DEST/System/Library/PrivateFrameworks/PersonaUI.framework"; do
 	for d in Resources XPCServices; do
 		[ -d "$fw/Versions/A/$d" ] && mkdir -p "$fw/$d" && cp -R "$fw/Versions/A/$d/." "$fw/$d/"
 	done
