@@ -126,6 +126,8 @@ cd / && {
 		$P/AccountsUISupport.framework/Versions/A/Resources $P/AccountsUISupport.framework/Versions/A/XPCServices; do
 		[ -d $d ] && find $d -type f ! -path "*/_CodeSignature/*"
 	done
+	# Games: GameStoreKit's Resources (its VFX scene ChicletVFX_*.vfx above all: VFXWorld is loaded from it with a force unwrap, Games stops with SIGILL without it); 40 MB, in the loop below
+	d=$P/GameStoreKit.framework/Versions/A/Resources; [ -d $d ] && find $d -type f ! -path "*/_CodeSignature/*"
 	[ -f usr/lib/libobjc-trampolines.dylib ] && echo usr/lib/libobjc-trampolines.dylib	# libobjc dlopens it (it is not in the dyld cache): without it every AppKit program aborts at its first imp_implementationWithBlock
 } > /tmp/framework-resources.list
 tar cf - -T /tmp/framework-resources.list
@@ -153,7 +155,8 @@ for fw in "$DEST/System/Library/Frameworks/WebKit.framework" "$DEST/System/Libra
 	"$DEST/System/Library/PrivateFrameworks/ContactsPersistence.framework" "$DEST/System/Library/Frameworks/AddressBook.framework" "$DEST/System/Library/Frameworks/ContactsUI.framework" \
 	"$DEST/System/Library/PrivateFrameworks/Mail.framework" "$DEST/System/Library/PrivateFrameworks/MailCore.framework" "$DEST/System/Library/PrivateFrameworks/MailUI.framework" "$DEST/System/Library/PrivateFrameworks/MailSupport.framework" \
 	"$DEST/System/Library/PrivateFrameworks/MailService.framework" "$DEST/System/Library/PrivateFrameworks/Email.framework" "$DEST/System/Library/PrivateFrameworks/EmailCore.framework" "$DEST/System/Library/PrivateFrameworks/EmailDaemon.framework" "$DEST/System/Library/PrivateFrameworks/PersonaUI.framework" \
-	"$DEST/System/Library/Frameworks/Accounts.framework" "$DEST/System/Library/PrivateFrameworks/AccountsDaemon.framework" "$DEST/System/Library/PrivateFrameworks/AccountsUISupport.framework"; do
+	"$DEST/System/Library/Frameworks/Accounts.framework" "$DEST/System/Library/PrivateFrameworks/AccountsDaemon.framework" "$DEST/System/Library/PrivateFrameworks/AccountsUISupport.framework" \
+	"$DEST/System/Library/PrivateFrameworks/GameStoreKit.framework"; do
 	for d in Resources XPCServices; do
 		[ -d "$fw/Versions/A/$d" ] && mkdir -p "$fw/$d" && cp -R "$fw/Versions/A/$d/." "$fw/$d/"
 	done
