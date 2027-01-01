@@ -6,6 +6,7 @@
 #                                              the first responder change raises "Could not load nib for text ruler accessory view" (NSBundle looks at AppKit.framework/Resources, which iso's wsbsd_macdeps fills from here) and the program dies in class_createInstance
 #   AppKit      Resources/*.car + Info.plist   NSImage imageNamed: of AppKit's own images (NSScrollPocketAdditionalDimming: every titled window
 #                                              of macOS 26 builds its scroll pocket from it and Swift traps on nil: SIGILL in -[NSWindow init...])
+#   AppKit      Resources/*.data               the spell checker's language scoring tables (Latn1.data ...)
 #   AppKit      Resources/StandardKeyBinding.dict  the key bindings (without it Escape types a character instead of cancelling a window)
 #   SecurityInterface  the nibs, loctables and images of the password strength meter and the Password Assistant (SecurityAgent's new-password windows)
 #   SwiftUI     Assets.car, mac-materials.json, *.loctable, *.materialrecipe, Info.plist
@@ -47,6 +48,8 @@ cd / && {
 	# the loctable of every nib we bring (the texts of the panels' labels: without NSAlertPanel.loctable the alert's buttons and the Quit label read as the keys)
 	for nb in $F/AppKit.framework/Versions/C/Resources/Base.lproj/*.nib $F/AppKit.framework/Versions/C/Resources/*.nib; do [ -f "$nb" ] || continue; l=$F/AppKit.framework/Versions/C/Resources/$(basename "$nb" .nib).loctable; [ -f "$l" ] && echo "$l"; done
 	f=$F/AppKit.framework/Versions/C/Resources/StandardKeyBinding.dict; [ -f "$f" ] && echo "$f"
+	# the spell checker's language scoring tables (Latn1.data ..., 280 KB): without them it raises "nil URL argument" as soon as the tokenizer gives words
+	for f in $F/AppKit.framework/Versions/C/Resources/*.data; do [ -f "$f" ] && echo "$f"; done
 	# SecurityInterface: the Resources directory without the other languages' *.lproj (1.4 MB)
 	I=$F/SecurityInterface.framework/Versions/A/Resources
 	[ -d $I ] && { find $I -maxdepth 1 -type f; [ -d $I/Base.lproj ] && find $I/Base.lproj -type f; }
